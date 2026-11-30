@@ -196,6 +196,16 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "cloudbreak-expert-k8sedge", "K8s Edge", "expert",
         ((5000, "http"),), 10,
     ),
+    # Legendary tier of Domain Zero Directory: real AD ACL abuse
+    # (a leftover WriteProperty+Self-Membership grant on Domain
+    # Admins) culminating in genuine domain takeover -- a real
+    # Administrator password reset, not literal DCSync (confirmed via
+    # a pre-build spike not to work reliably against Samba AD).
+    "domainzero-legendary-domainfall": BoxCatalogEntry(
+        "domainzero-legendary-domainfall", "Domain Fall", "legendary",
+        ((445, "smb"), (139, "smb"), (389, "ldap"), (636, "ldaps"), (88, "kerberos"),
+         (464, "kpasswd"), (53, "dns"), (135, "rpc"), (3268, "gc"), (3269, "gc-ssl")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
