@@ -217,6 +217,18 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "cloudbreak-legendary-fullstack", "Fullstack", "legendary",
         ((80, "http"), (5000, "http"), (22, "ssh")), 10,
     ),
+    # God capstone of Cloudbreak Pipeline, the hardest/most novel
+    # finale in either new game: a real PyYAML unsafe-loader RCE
+    # steals the pod's own ServiceAccount token, then abuses a
+    # deliberately over-privileged RBAC grant (create rolebindings +
+    # bind clusterroles, nothing else) to self-escalate to
+    # cluster-admin -- scoped safely to the instance's own namespace,
+    # confirmed empirically to never leak cross-namespace.
+    # Kubernetes-only.
+    "cloudbreak-god-clusterbreak": BoxCatalogEntry(
+        "cloudbreak-god-clusterbreak", "Clusterbreak", "god",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
