@@ -229,6 +229,18 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "cloudbreak-god-clusterbreak", "Clusterbreak", "god",
         ((5000, "http"),), 10,
     ),
+    # God capstone of Domain Zero Directory, the "ultimate domain
+    # compromise becomes infrastructure compromise" finale: a leaked
+    # onboarding credential unlocks a CI/CD dashboard whose nightly
+    # build job has a real, unsanitized parameter -- RCE on a runner
+    # container that has docker.sock mounted into it, escalating to a
+    # real container escape. Reuses legendary-ferrymans-relay's own
+    # proven nested-dind isolation (this instance's own disposable
+    # Docker daemon, never the real host's). Docker backend only.
+    "domainzero-god-pipeline": BoxCatalogEntry(
+        "domainzero-god-pipeline", "Pipeline", "god",
+        ((8080, "http"), (22, "ssh")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
