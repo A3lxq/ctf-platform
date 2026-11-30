@@ -178,6 +178,15 @@ BOXES: dict[str, BoxCatalogEntry] = {
          (464, "kpasswd"), (53, "dns"), (135, "rpc"), (3268, "gc"), (3269, "gc-ssl"),
          (8080, "http")), 10,
     ),
+    # Veteran tier of Domain Zero Directory: real Kerberoasting against
+    # a real Samba AD DC. A SIEM log export leaks a credential via a
+    # DEBUG-level trace line; kinit+kvno extracts a real $krb5tgs$23$
+    # hash for a Kerberoastable service account, cracked offline.
+    "domainzero-veteran-breachlog": BoxCatalogEntry(
+        "domainzero-veteran-breachlog", "Breach Log", "veteran",
+        ((445, "smb"), (139, "smb"), (389, "ldap"), (636, "ldaps"), (88, "kerberos"),
+         (464, "kpasswd"), (53, "dns"), (135, "rpc"), (3268, "gc"), (3269, "gc-ssl")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
