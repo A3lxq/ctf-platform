@@ -187,6 +187,15 @@ BOXES: dict[str, BoxCatalogEntry] = {
         ((445, "smb"), (139, "smb"), (389, "ldap"), (636, "ldaps"), (88, "kerberos"),
          (464, "kpasswd"), (53, "dns"), (135, "rpc"), (3268, "gc"), (3269, "gc-ssl")), 10,
     ),
+    # Expert tier of Cloudbreak Pipeline: a real Java insecure
+    # deserialization RCE, then stealing the pod's own mounted
+    # ServiceAccount token to abuse a real, narrowly-scoped Kubernetes
+    # RBAC grant. Kubernetes-only -- the orchestrator rejects a
+    # Docker-backend request for this box_id with a clean 400.
+    "cloudbreak-expert-k8sedge": BoxCatalogEntry(
+        "cloudbreak-expert-k8sedge", "K8s Edge", "expert",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
