@@ -206,6 +206,17 @@ BOXES: dict[str, BoxCatalogEntry] = {
         ((445, "smb"), (139, "smb"), (389, "ldap"), (636, "ldaps"), (88, "kerberos"),
          (464, "kpasswd"), (53, "dns"), (135, "rpc"), (3268, "gc"), (3269, "gc-ssl")), 10,
     ),
+    # Legendary tier of Cloudbreak Pipeline, the finale: a real exposed
+    # .git directory on a decommissioned legacy static site leaks a
+    # cloud-style access key, which then unlocks an internal vault
+    # service reachable only via the main app's own SSRF-vulnerable
+    # /fetch endpoint -- synthesizing this game's own earlier git-leak
+    # and SSRF mechanics into one chain, ending in a real `sudo man man`
+    # GTFOBins pager-escape root shell.
+    "cloudbreak-legendary-fullstack": BoxCatalogEntry(
+        "cloudbreak-legendary-fullstack", "Fullstack", "legendary",
+        ((80, "http"), (5000, "http"), (22, "ssh")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
