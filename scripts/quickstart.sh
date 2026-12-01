@@ -20,10 +20,25 @@ echo "==> ctf-platform quickstart"
 # 1. Fetch the sibling orchestrator repo if it isn't already checked out.
 if [[ ! -d "$ORCHESTRATOR_ROOT" ]]; then
     echo "==> Cloning ctf-orchestrator to $ORCHESTRATOR_ROOT"
-    git clone https://github.com/A3lxq/CTF-orchestrator.git "$ORCHESTRATOR_ROOT"
+    # --recurse-submodules is NOT optional: every box added since the
+    # "every new box gets its own repo" convention (all 16
+    # domainzero-*/cloudbreak-* boxes, plus domainzero-legendary-
+    # domainfall etc.) lives in boxes-src/ as a git submodule. Without
+    # this flag those directories clone in empty, and build_boxes.sh's
+    # own Dockerfile-presence check silently skips them -- no error,
+    # no entry in either the Built or FAILED summary, just absent.
+    git clone --recurse-submodules https://github.com/A3lxq/CTF-orchestrator.git "$ORCHESTRATOR_ROOT"
 else
     echo "==> Found existing ctf-orchestrator at $ORCHESTRATOR_ROOT (not touching it -- pull manually if you want updates)"
 fi
+
+# Self-healing regardless of which branch above ran: an existing
+# checkout from before --recurse-submodules was added here would
+# otherwise stay permanently broken (empty boxes-src/<box_id>/ dirs,
+# silently skipped by build_boxes.sh with no error) even after
+# updating this script. A no-op if submodules are already populated.
+echo "==> Ensuring all box submodules are initialized"
+(cd "$ORCHESTRATOR_ROOT" && git submodule update --init --recursive)
 
 # 2. Set up both venvs.
 for repo in "$ORCHESTRATOR_ROOT" "$PLATFORM_ROOT"; do
