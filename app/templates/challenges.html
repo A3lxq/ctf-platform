@@ -12,7 +12,7 @@ function challengesApp(gameId) {
     feedback: {},
     loading: true,
     noGame: false,
-    selectedTier: null,
+    selectedBoxId: null,
     now: Date.now(),
     tierOrder: ['noob', 'beginner', 'intermediate', 'veteran', 'master', 'expert', 'legendary', 'god', 'bonus'],
     init() {
@@ -26,7 +26,7 @@ function challengesApp(gameId) {
         return r.json();
       }).then(challenges => {
         this.challenges = challenges;
-        if (this.selectedTier === null && this.tiers.length) this.selectedTier = this.tiers[0].tier;
+        if (this.selectedBoxId === null && this.tiers.length) this.selectedBoxId = this.tiers[0].box_id;
         this.refreshBoxDisplay();
         return fetch('/api/player/instances').then(r => r.json());
       }).then(instances => {
@@ -48,18 +48,27 @@ function challengesApp(gameId) {
     boxTitle(boxId) {
       return (this.boxDisplay[boxId] && this.boxDisplay[boxId].display_name) || boxId;
     },
+    // One rung PER BOX, not per tier -- this project's own convention is
+    // one box per tier per game, but that's not a hard constraint (the
+    // "Bonus Crossovers" game deliberately has two boxes sharing the
+    // "bonus" tier, both standalone crossovers with no rung of their
+    // own on any 8-tier ladder). Grouping by tier alone silently merged
+    // their challenges into a single rung showing only one box's title.
     get tiers() {
       const groups = {};
       for (const c of this.challenges) {
-        if (!groups[c.tier]) groups[c.tier] = { tier: c.tier, box_id: c.box_id, challenges: [] };
-        groups[c.tier].challenges.push(c);
+        if (!groups[c.box_id]) groups[c.box_id] = { tier: c.tier, box_id: c.box_id, challenges: [] };
+        groups[c.box_id].challenges.push(c);
       }
-      return Object.values(groups).sort((a, b) => this.tierOrder.indexOf(a.tier) - this.tierOrder.indexOf(b.tier));
+      return Object.values(groups).sort((a, b) => {
+        const tierCmp = this.tierOrder.indexOf(a.tier) - this.tierOrder.indexOf(b.tier);
+        return tierCmp !== 0 ? tierCmp : a.box_id.localeCompare(b.box_id);
+      });
     },
     tierSolved(tier) { return tier.challenges.filter(c => c.solved).length; },
     tierBanner(tier) { return tier === 'bonus' ? null : `/static/tier-banners/${tier}.jpeg`; },
     get selectedGroup() {
-      return this.tiers.find(t => t.tier === this.selectedTier) || null;
+      return this.tiers.find(t => t.box_id === this.selectedBoxId) || null;
     },
     countdown(expiresAt) {
       const remaining = Math.max(0, new Date(expiresAt).getTime() - this.now);
@@ -113,11 +122,11 @@ function challengesApp(gameId) {
   <template x-if="!loading && noGame"><p>This game isn't running right now.</p></template>
 
   <div class="tier-ladder" x-show="!loading && !noGame">
-    <template x-for="tier in tiers" :key="tier.tier">
-      <button type="button" class="tier-rung" :class="{ active: tier.tier === selectedTier, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
-              @click="selectedTier = tier.tier">
+    <template x-for="tier in tiers" :key="tier.box_id">
+      <button type="button" class="tier-rung" :class="{ active: tier.box_id === selectedBoxId, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
+              @click="selectedBoxId = tier.box_id">
         <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-thumb" alt="">
-        <span class="tier-name" x-text="tier.tier"></span>
+        <span class="tier-name" x-text="tier.tier + ': ' + boxTitle(tier.box_id)"></span>
         <span class="tier-progress">
           <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
           <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
