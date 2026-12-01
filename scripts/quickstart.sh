@@ -125,6 +125,9 @@ echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
 echo "==> Filling in The Halcyon Protocol's missing challenges"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_halcyon_gaps.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_halcyon_gaps.py)"
+echo "==> Seeding Bonus Crossovers (the two standalone bonus boxes, in their own game)"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/split_bonus_game.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/split_bonus_game.py)"
 
 echo
 echo "================================================================"

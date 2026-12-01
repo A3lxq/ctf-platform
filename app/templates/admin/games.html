@@ -16,7 +16,7 @@ function adminApp() {
     newChallenge: { box_id: '', flag_number: 1, title: '', points: 100, description: '' },
     boxes: [],
     advancedBoxMode: false,
-    newBox: { box_id: '', hostName: 'web', ports: '80', advancedSpec: '', file: null },
+    newBox: { box_id: '', hostName: 'web', ports: '80', advancedSpec: '', file: null, displayName: '', description: '', bannerFile: null },
     boxUploadError: '',
     boxUploadBusy: false,
     boxDisplayEdits: {},
@@ -125,6 +125,9 @@ function adminApp() {
     onBoxFileChange(e) {
       this.newBox.file = e.target.files[0] || null;
     },
+    onNewBoxBannerFileChange(e) {
+      this.newBox.bannerFile = e.target.files[0] || null;
+    },
     uploadBox() {
       this.boxUploadError = '';
       let spec;
@@ -148,16 +151,38 @@ function adminApp() {
         this.boxUploadError = 'choose a .tar/.tar.gz build context';
         return;
       }
+      const boxId = spec.box_id;
       const form = new FormData();
       form.append('spec', JSON.stringify(spec));
       form.append('context', this.newBox.file);
       this.boxUploadBusy = true;
       fetch('/api/admin/boxes', { method: 'POST', body: form }).then(async r => {
-        this.boxUploadBusy = false;
         const body = await r.json().catch(() => ({}));
-        if (!r.ok) { this.boxUploadError = body.detail || 'upload failed'; return; }
-        this.newBox = { box_id: '', hostName: 'web', ports: '80', advancedSpec: '', file: null };
-        this.refreshBoxes();
+        if (!r.ok) { this.boxUploadBusy = false; this.boxUploadError = body.detail || 'upload failed'; return; }
+        // Build succeeded -- set the display name/description/banner in
+        // the same step, so there's no separate "find it in the list,
+        // then edit display" round-trip to give a freshly-uploaded box
+        // any of this at all.
+        const displayName = this.newBox.displayName, description = this.newBox.description, bannerFile = this.newBox.bannerFile;
+        let p = Promise.resolve();
+        if (displayName || description) {
+          p = p.then(() => fetch(`/api/admin/boxes/${boxId}/display`, {
+            method: 'PUT', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ display_name: displayName || null, description: description || null }),
+          }));
+        }
+        if (bannerFile) {
+          p = p.then(() => {
+            const bannerForm = new FormData();
+            bannerForm.append('image', bannerFile);
+            return fetch(`/api/admin/boxes/${boxId}/banner`, { method: 'POST', body: bannerForm });
+          });
+        }
+        return p.finally(() => {
+          this.boxUploadBusy = false;
+          this.newBox = { box_id: '', hostName: 'web', ports: '80', advancedSpec: '', file: null, displayName: '', description: '', bannerFile: null };
+          this.refreshBoxes();
+        });
       });
     },
     toggleBoxDisplayEdit(boxId) {
@@ -339,7 +364,7 @@ function adminApp() {
   <section>
     <h2>Boxes</h2>
     <table>
-      <thead><tr><th>Box ID</th><th>Multi-host</th><th>Front-door ports</th><th>Display</th></tr></thead>
+      <thead><tr><th>Box ID</th><th>Multi-host</th><th>Front-door ports</th><th>Name / description</th></tr></thead>
       <tbody>
         <template x-for="b in boxes" :key="b.box_id">
           <tr>
@@ -353,7 +378,7 @@ function adminApp() {
               </template>
             </td>
             <td>
-              <button @click="toggleBoxDisplayEdit(b.box_id)">Edit display</button>
+              <button @click="toggleBoxDisplayEdit(b.box_id)">Edit name / description / banner</button>
               <template x-if="boxDisplayEdits[b.box_id] && boxDisplayEdits[b.box_id].open">
                 <div>
                   <label>Display name <input type="text" x-model="boxDisplayEdits[b.box_id].display_name"></label>
@@ -400,6 +425,15 @@ function adminApp() {
       </template>
       <label>Build context (.tar/.tar.gz -- docker/Dockerfile, or docker/&lt;host-name&gt;/Dockerfile per host for multi-host)
         <input type="file" @change="onBoxFileChange" accept=".tar,.tar.gz,.tgz" required>
+      </label>
+      <label>Display name (optional -- shown to players instead of the raw box ID)
+        <input type="text" x-model="newBox.displayName" placeholder="e.g. Reception">
+      </label>
+      <label>Description (optional -- shown under the box's banner on the challenge page)
+        <textarea x-model="newBox.description" rows="2"></textarea>
+      </label>
+      <label>Banner image (optional)
+        <input type="file" accept=".png,.jpg,.jpeg,.webp" @change="onNewBoxBannerFileChange">
       </label>
       <button type="submit" :disabled="boxUploadBusy" x-text="boxUploadBusy ? 'Building...' : 'Upload and build'"></button>
       <p x-show="boxUploadError" x-text="boxUploadError" class="error"></p>
