@@ -12,7 +12,7 @@ function adminApp() {
     scoreboard: [],
     newGameName: '',
     newGameDescription: '',
-    gameBannerFiles: {},
+    gameEdits: {},
     newChallenge: { box_id: '', flag_number: 1, title: '', points: 100, description: '' },
     boxes: [],
     advancedBoxMode: false,
@@ -69,19 +69,33 @@ function adminApp() {
         this.refreshGames();
       });
     },
-    onGameBannerFileChange(gameId, e) {
-      this.gameBannerFiles[gameId] = e.target.files[0] || null;
+    toggleGameEdit(g) {
+      if (!this.gameEdits[g.id]) {
+        this.gameEdits[g.id] = {
+          name: g.name, description: g.description || '', banner_url: g.banner_url, bannerFile: null, open: true,
+        };
+      } else {
+        this.gameEdits[g.id].open = !this.gameEdits[g.id].open;
+      }
     },
-    uploadGameBanner(gameId) {
-      const file = this.gameBannerFiles[gameId];
-      if (!file) return;
-      const form = new FormData();
-      form.append('image', file);
-      fetch(`/api/admin/games/${gameId}/banner`, { method: 'POST', body: form }).then(async r => {
-        if (!r.ok) { const b = await r.json().catch(() => ({})); alert(b.detail || 'banner upload failed'); return; }
-        this.gameBannerFiles[gameId] = null;
+    onGameEditBannerFileChange(gameId, e) {
+      this.gameEdits[gameId].bannerFile = e.target.files[0] || null;
+    },
+    saveGameEdit(gameId) {
+      const edit = this.gameEdits[gameId];
+      fetch(`/api/admin/games/${gameId}`, {
+        method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ name: edit.name, description: edit.description }),
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); alert(b.detail || 'save failed'); throw new Error('save failed'); }
+        if (!edit.bannerFile) return null;
+        const form = new FormData();
+        form.append('image', edit.bannerFile);
+        return fetch(`/api/admin/games/${gameId}/banner`, { method: 'POST', body: form });
+      }).then(() => {
+        edit.open = false;
         this.refreshGames();
-      });
+      }).catch(() => {});
     },
     startGame(id) {
       fetch(`/api/admin/games/${id}/start`, { method: 'POST' }).then(async r => {
@@ -260,16 +274,23 @@ function adminApp() {
       <button type="submit">Create game</button>
     </form>
     <table>
-      <thead><tr><th>Name</th><th>Status</th><th>Banner</th><th></th></tr></thead>
+      <thead><tr><th>Name</th><th>Status</th><th></th></tr></thead>
       <tbody>
         <template x-for="g in games" :key="g.id">
           <tr :class="{ selected: g.id === selectedGameId }">
-            <td><a href="#" @click.prevent="selectGame(g.id)" x-text="g.name"></a></td>
-            <td><span class="status-badge" x-text="g.status"></span></td>
             <td>
-              <input type="file" accept=".png,.jpg,.jpeg,.webp" @change="onGameBannerFileChange(g.id, $event)">
-              <button @click="uploadGameBanner(g.id)" x-show="gameBannerFiles[g.id]">Upload</button>
+              <a href="#" @click.prevent="selectGame(g.id); toggleGameEdit(g)" x-text="g.name"></a>
+              <template x-if="gameEdits[g.id] && gameEdits[g.id].open">
+                <div>
+                  <img :src="gameEdits[g.id].banner_url" x-show="gameEdits[g.id].banner_url" style="max-height: 80px; display: block;" alt="">
+                  <label>Name <input type="text" x-model="gameEdits[g.id].name"></label>
+                  <label>Description <textarea x-model="gameEdits[g.id].description" rows="2"></textarea></label>
+                  <label>Banner <input type="file" accept=".png,.jpg,.jpeg,.webp" @change="onGameEditBannerFileChange(g.id, $event)"></label>
+                  <button @click="saveGameEdit(g.id)">Save</button>
+                </div>
+              </template>
             </td>
+            <td><span class="status-badge" x-text="g.status"></span></td>
             <td>
               <template x-if="g.status === 'draft'"><button @click="startGame(g.id)">Start</button></template>
               <template x-if="g.status === 'running'"><button @click="endGame(g.id)">End</button></template>
