@@ -44,6 +44,9 @@ for _ in $(seq 1 60); do
 done
 curl -s -o /dev/null http://127.0.0.1:9200/ || { echo "ctf-platform did not come up -- check: docker compose logs"; exit 1; }
 
+echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
+docker compose exec -T platform python3 scripts/seed_new_games.py
+
 echo
 echo "================================================================"
 echo " ctf-platform is up: http://${PUBLIC_ADDRESS}:9200"

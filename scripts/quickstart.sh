@@ -96,6 +96,12 @@ for _ in $(seq 1 30); do
 done
 curl -s -o /dev/null http://127.0.0.1:9200/ || { echo "ctf-platform did not come up -- check $PLATFORM_LOG"; exit 1; }
 
+# 7. Seed the Domain Zero Directory / Cloudbreak Pipeline games (safe
+# to rerun -- skips anything that already exists, see the script's
+# own docstring).
+echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games.py)
+
 echo
 echo "================================================================"
 echo " ctf-platform is up: http://${PUBLIC_ADDRESS}:9200"
