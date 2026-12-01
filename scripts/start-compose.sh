@@ -46,6 +46,8 @@ curl -s -o /dev/null http://127.0.0.1:9200/ || { echo "ctf-platform did not come
 
 echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
 docker compose exec -T platform python3 scripts/seed_new_games.py
+echo "==> Filling in The Halcyon Protocol's missing challenges"
+docker compose exec -T platform python3 scripts/seed_halcyon_gaps.py
 
 echo
 echo "================================================================"

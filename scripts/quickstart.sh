@@ -96,11 +96,14 @@ for _ in $(seq 1 30); do
 done
 curl -s -o /dev/null http://127.0.0.1:9200/ || { echo "ctf-platform did not come up -- check $PLATFORM_LOG"; exit 1; }
 
-# 7. Seed the Domain Zero Directory / Cloudbreak Pipeline games (safe
-# to rerun -- skips anything that already exists, see the script's
-# own docstring).
+# 7. Seed the Domain Zero Directory / Cloudbreak Pipeline games, and
+# fill in The Halcyon Protocol's own missing challenges -- both safe
+# to rerun, skip anything that already exists (see each script's own
+# docstring).
 echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games.py)
+echo "==> Filling in The Halcyon Protocol's missing challenges"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_halcyon_gaps.py)
 
 echo
 echo "================================================================"

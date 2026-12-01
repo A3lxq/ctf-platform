@@ -17,26 +17,10 @@ Run from anywhere: python3 scripts/seed_new_games.py
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from sqlalchemy import select
-
-from app import models
-from app.services import challenges as challenges_service
-from app.services import games as games_service
-
-TIER_INDEX = {
-    "noob": 0, "beginner": 1, "intermediate": 2, "veteran": 3,
-    "master": 4, "expert": 5, "legendary": 6, "god": 7,
-}
-
-
-def points_for(tier: str, flag_number: int) -> int:
-    """Static per-challenge points, climbing with both tier and flag
-    number within a box -- Noob flag 1 = 60, God flag 10 = 500."""
-    idx = TIER_INDEX[tier]
-    return (idx + 1) * 50 + flag_number * 10
-
+from _game_seed_lib import seed_game  # noqa: E402
+from app import models  # noqa: E402
 
 # box_id -> (tier, [10 titles, flags 1..10])
 DOMAINZERO_BOXES = {
@@ -131,29 +115,6 @@ CLOUDBREAK_BOXES = {
         "Cluster-Admin Vault 3",
     ]),
 }
-
-
-def seed_game(db, name: str, boxes: dict) -> None:
-    existing = db.execute(select(models.Game).where(models.Game.name == name)).scalar_one_or_none()
-    if existing is not None:
-        game = existing
-        print(f"Game {name!r} already exists (id={game.id}), reusing it.")
-    else:
-        game = games_service.create_game(db, name)
-        print(f"Created game {name!r} (id={game.id}).")
-
-    created, skipped = 0, 0
-    for box_id, (tier, titles) in boxes.items():
-        for flag_number, title in enumerate(titles, start=1):
-            try:
-                challenges_service.create_challenge(
-                    db, game, box_id, flag_number, title,
-                    points_for(tier, flag_number), None,
-                )
-                created += 1
-            except challenges_service.ChallengeServiceError:
-                skipped += 1
-    print(f"  {created} challenges created, {skipped} already existed.")
 
 
 def main():
