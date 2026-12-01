@@ -114,11 +114,17 @@ curl -s -o /dev/null http://127.0.0.1:9200/ || { echo "ctf-platform did not come
 # 7. Seed the Domain Zero Directory / Cloudbreak Pipeline games, and
 # fill in The Halcyon Protocol's own missing challenges -- both safe
 # to rerun, skip anything that already exists (see each script's own
-# docstring).
+# docstring). Deliberately non-fatal: under `set -e`, a failure here
+# would silently abort the whole script before ever reaching the
+# final summary below -- the one place the generated admin password
+# gets printed. Seeding is a convenience, not core to "the platform
+# is up," so it warns and continues rather than blocking that.
 echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
-(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games.py)
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_new_games.py)"
 echo "==> Filling in The Halcyon Protocol's missing challenges"
-(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_halcyon_gaps.py)
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_halcyon_gaps.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_halcyon_gaps.py)"
 
 echo
 echo "================================================================"
