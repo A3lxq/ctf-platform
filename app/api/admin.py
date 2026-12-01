@@ -18,18 +18,62 @@ from ..services import teams as teams_service
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
+def _game_response(game: models.Game) -> schemas.GameResponse:
+    return schemas.GameResponse(
+        id=game.id,
+        name=game.name,
+        status=game.status,
+        start_at=game.start_at,
+        end_at=game.end_at,
+        created_at=game.created_at,
+        description=game.description,
+        banner_url=settings_service.banner_url(game.banner_path),
+    )
+
+
 @router.post("/games", response_model=schemas.GameResponse)
 def create_game(
     req: schemas.GameCreateRequest,
     admin: models.Admin = Depends(security.current_admin),
     db: Session = Depends(security.get_db),
 ):
-    return games_service.create_game(db, req.name, req.start_at, req.end_at)
+    return _game_response(games_service.create_game(db, req.name, req.start_at, req.end_at, req.description))
 
 
 @router.get("/games", response_model=list[schemas.GameResponse])
 def list_games(admin: models.Admin = Depends(security.current_admin), db: Session = Depends(security.get_db)):
-    return list(db.execute(select(models.Game)).scalars())
+    return [_game_response(g) for g in db.execute(select(models.Game)).scalars()]
+
+
+@router.put("/games/{game_id}", response_model=schemas.GameResponse)
+def update_game(
+    game_id: int,
+    req: schemas.GameUpdateRequest,
+    admin: models.Admin = Depends(security.current_admin),
+    db: Session = Depends(security.get_db),
+):
+    game = db.get(models.Game, game_id)
+    if game is None:
+        raise HTTPException(status_code=404, detail="game not found")
+    return _game_response(games_service.update_game(db, game, req.name, req.description))
+
+
+@router.post("/games/{game_id}/banner", response_model=schemas.GameResponse)
+async def upload_game_banner(
+    game_id: int,
+    image: UploadFile = File(...),
+    admin: models.Admin = Depends(security.current_admin),
+    db: Session = Depends(security.get_db),
+):
+    game = db.get(models.Game, game_id)
+    if game is None:
+        raise HTTPException(status_code=404, detail="game not found")
+    data = await image.read()
+    try:
+        game = settings_service.set_game_banner(db, game, image.content_type, data)
+    except settings_service.SettingsServiceError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail) from e
+    return _game_response(game)
 
 
 @router.post("/games/{game_id}/start", response_model=schemas.GameResponse)
@@ -40,7 +84,7 @@ def start_game(
     if game is None:
         raise HTTPException(status_code=404, detail="game not found")
     try:
-        return games_service.start_game(db, game)
+        return _game_response(games_service.start_game(db, game))
     except games_service.GameServiceError as e:
         raise HTTPException(status_code=409, detail=str(e))
 
@@ -52,7 +96,7 @@ def end_game(
     game = db.get(models.Game, game_id)
     if game is None:
         raise HTTPException(status_code=404, detail="game not found")
-    return games_service.end_game(db, game)
+    return _game_response(games_service.end_game(db, game))
 
 
 @router.post("/games/{game_id}/challenges", response_model=schemas.ChallengeResponse)

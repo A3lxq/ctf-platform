@@ -1,25 +1,69 @@
-"""Player-facing API: challenge list (scoped to the one RUNNING game),
+"""Player-facing API: game browsing (every RUNNING game, with this
+team's own solved/total), per-game challenge list and scoreboard,
 instance start/renew/stop (talks to the real orchestrator via
 orchestrator_client.py, through services/instances.py), and flag
 submission (pure local DB -- see services/submissions.py)."""
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import boxes_catalog, models, schemas, security
 from ..services import games as games_service
 from ..services import instances as instances_service
 from ..services import scoreboard as scoreboard_service
+from ..services import settings as settings_service
 from ..services import submissions as submissions_service
 
 router = APIRouter(prefix="/api/player", tags=["player"])
 
 
-@router.get("/challenges", response_model=list[schemas.ChallengeWithSolveResponse])
-def list_challenges(team: models.Team = Depends(security.current_team), db: Session = Depends(security.get_db)):
-    game = games_service.get_running_game(db)
-    if game is None:
-        return []
+def _solved_and_total(db: Session, team_id: int, game_id: int) -> tuple[int, int]:
+    total = db.execute(
+        select(func.count()).select_from(models.Challenge).where(models.Challenge.game_id == game_id)
+    ).scalar_one()
+    solved = db.execute(
+        select(func.count())
+        .select_from(models.Solve)
+        .join(models.Challenge, models.Challenge.id == models.Solve.challenge_id)
+        .where(models.Solve.team_id == team_id, models.Challenge.game_id == game_id)
+    ).scalar_one()
+    return solved, total
+
+
+@router.get("/games", response_model=list[schemas.PlayerGameResponse])
+def list_games(team: models.Team = Depends(security.current_team), db: Session = Depends(security.get_db)):
+    games = games_service.get_running_games(db)
+    result = []
+    for game in games:
+        solved, total = _solved_and_total(db, team.id, game.id)
+        result.append(
+            schemas.PlayerGameResponse(
+                id=game.id,
+                name=game.name,
+                status=game.status,
+                description=game.description,
+                banner_url=settings_service.banner_url(game.banner_path),
+                start_at=game.start_at,
+                end_at=game.end_at,
+                solved=solved,
+                total=total,
+            )
+        )
+    return result
+
+
+def _get_running_game_or_404(db: Session, game_id: int) -> models.Game:
+    game = db.get(models.Game, game_id)
+    if game is None or game.status != models.GameStatus.RUNNING:
+        raise HTTPException(status_code=404, detail="game not found or not running")
+    return game
+
+
+@router.get("/games/{game_id}/challenges", response_model=list[schemas.ChallengeWithSolveResponse])
+def list_challenges(
+    game_id: int, team: models.Team = Depends(security.current_team), db: Session = Depends(security.get_db)
+):
+    game = _get_running_game_or_404(db, game_id)
     challenges = list(
         db.execute(select(models.Challenge).where(models.Challenge.game_id == game.id)).scalars()
     )
@@ -37,16 +81,17 @@ def list_challenges(team: models.Team = Depends(security.current_team), db: Sess
             points=c.points,
             description=c.description,
             solved=c.id in solved_ids,
+            tier=boxes_catalog.BOXES[c.box_id].tier if boxes_catalog.is_known_box_id(c.box_id) else "bonus",
         )
         for c in challenges
     ]
 
 
-@router.get("/scoreboard", response_model=list[schemas.ScoreboardEntryResponse])
-def scoreboard(team: models.Team = Depends(security.current_team), db: Session = Depends(security.get_db)):
-    game = games_service.get_running_game(db)
-    if game is None:
-        return []
+@router.get("/games/{game_id}/scoreboard", response_model=list[schemas.ScoreboardEntryResponse])
+def scoreboard(
+    game_id: int, team: models.Team = Depends(security.current_team), db: Session = Depends(security.get_db)
+):
+    game = _get_running_game_or_404(db, game_id)
     return scoreboard_service.compute_scoreboard(db, game.id)
 
 

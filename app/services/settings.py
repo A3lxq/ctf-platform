@@ -95,6 +95,14 @@ def update_box_display(db: Session, box_id: str, display_name: str | None, descr
     return get_box_display(db, box_id)
 
 
+def set_game_banner(db: Session, game: models.Game, content_type: str, data: bytes) -> models.Game:
+    filename = _save_uploaded_image(content_type, data)
+    game.banner_path = filename
+    db.commit()
+    db.refresh(game)
+    return game
+
+
 def set_box_banner(db: Session, box_id: str, content_type: str, data: bytes) -> dict:
     filename = _save_uploaded_image(content_type, data)
     row = db.get(models.BoxDisplay, box_id)

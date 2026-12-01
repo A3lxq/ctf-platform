@@ -55,6 +55,12 @@ class GameCreateRequest(BaseModel):
     name: str
     start_at: datetime | None = None
     end_at: datetime | None = None
+    description: str | None = None
+
+
+class GameUpdateRequest(BaseModel):
+    name: str | None = None
+    description: str | None = None
 
 
 class GameResponse(BaseModel):
@@ -64,9 +70,27 @@ class GameResponse(BaseModel):
     start_at: datetime | None
     end_at: datetime | None
     created_at: datetime
+    description: str | None
+    banner_url: str | None
 
     class Config:
         from_attributes = True
+
+
+class PlayerGameResponse(BaseModel):
+    """One game as shown on the player's own /games browsing page --
+    the completion indicator (solved/total) is computed per request,
+    not stored, so it's always correct for whichever team asked."""
+
+    id: int
+    name: str
+    status: GameStatus
+    description: str | None
+    banner_url: str | None
+    start_at: datetime | None
+    end_at: datetime | None
+    solved: int
+    total: int
 
 
 class ChallengeCreateRequest(BaseModel):
@@ -106,6 +130,7 @@ class ChallengeWithSolveResponse(BaseModel):
     points: int
     description: str | None
     solved: bool
+    tier: str
 
 
 class SubmissionRequest(BaseModel):

@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Scoreboard{% endblock %}
 {% block content %}
+<p><a href="/games">&larr; All games</a></p>
 <h1>Scoreboard</h1>
-<div id="scoreboard-fragment" hx-get="/scoreboard/fragment" hx-trigger="load, every 10s" hx-swap="innerHTML">
+<p><a href="/games/{{ game_id }}/challenges">Back to challenges</a></p>
+<div id="scoreboard-fragment" hx-get="/games/{{ game_id }}/scoreboard/fragment" hx-trigger="load, every 10s" hx-swap="innerHTML">
   Loading...
 </div>
 {% endblock %}

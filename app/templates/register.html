@@ -16,7 +16,7 @@ a "team" can be one person).</p>
       form_token: '{{ form_token }}',
     }),
   }).then(async r => {
-    if (r.ok) { window.location.href = '/challenges'; return; }
+    if (r.ok) { window.location.href = '/games'; return; }
     const body = await r.json();
     error = body.detail || 'registration failed';
   })

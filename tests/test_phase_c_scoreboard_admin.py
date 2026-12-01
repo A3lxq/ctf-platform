@@ -108,12 +108,16 @@ def test_scoreboard_and_csv_export_reflect_a_real_solve():
         assert submit.status_code == 200, submit.text
         assert submit.json()["correct"] is True
 
-        sb = session.get(f"{BASE_URL}/api/player/scoreboard")
+        sb = session.get(f"{BASE_URL}/api/player/games/{game_id}/scoreboard")
         assert sb.status_code == 200, sb.text
         entries = {e["team_id"]: e for e in sb.json()}
         assert entries[team["id"]]["score"] == 150
         assert entries[team["id"]]["rank"] == 1
 
+        # Admin can read the same standings through an admin-only
+        # session -- no team login involved at all (the gap this
+        # feature closes: previously the player-facing scoreboard page
+        # was the only UI for this, and it 401s for an admin session).
         admin_sb = admin.get(f"{BASE_URL}/api/admin/games/{game_id}/scoreboard")
         assert admin_sb.status_code == 200, admin_sb.text
         admin_entries = {e["team_id"]: e for e in admin_sb.json()}
@@ -129,6 +133,75 @@ def test_scoreboard_and_csv_export_reflect_a_real_solve():
     finally:
         session.delete(f"{BASE_URL}/api/player/instances/noob-orientation-server")
         admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")
+
+
+def test_multiple_running_games_stay_isolated_per_team():
+    """Two games RUNNING at once, sharing the same underlying box --
+    solving one game's challenge must not affect the other game's own
+    solved/total count or scoreboard. This is the behavior the
+    single-RUNNING-game invariant removal depends on being safe."""
+    admin = _admin_session()
+
+    game_a = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-c-iso-a-{_RUN_ID}"})
+    game_a.raise_for_status()
+    game_a_id = game_a.json()["id"]
+    game_b = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-c-iso-b-{_RUN_ID}"})
+    game_b.raise_for_status()
+    game_b_id = game_b.json()["id"]
+
+    chal_a = admin.post(
+        f"{BASE_URL}/api/admin/games/{game_a_id}/challenges",
+        json={"box_id": "noob-orientation-server", "flag_number": 1, "title": "Welcome A", "points": 50},
+    )
+    chal_a.raise_for_status()
+    chal_b = admin.post(
+        f"{BASE_URL}/api/admin/games/{game_b_id}/challenges",
+        json={"box_id": "noob-orientation-server", "flag_number": 1, "title": "Welcome B", "points": 75},
+    )
+    chal_b.raise_for_status()
+    chal_b_id = chal_b.json()["id"]
+
+    assert admin.post(f"{BASE_URL}/api/admin/games/{game_a_id}/start").status_code == 200
+    assert admin.post(f"{BASE_URL}/api/admin/games/{game_b_id}/start").status_code == 200
+
+    session, team = _register(_team_name("isoplayer"), "isoplayerpassword1")
+    try:
+        games_before = session.get(f"{BASE_URL}/api/player/games")
+        assert games_before.status_code == 200, games_before.text
+        by_id = {g["id"]: g for g in games_before.json()}
+        assert by_id[game_a_id]["solved"] == 0 and by_id[game_a_id]["total"] == 1
+        assert by_id[game_b_id]["solved"] == 0 and by_id[game_b_id]["total"] == 1
+
+        inst_resp = session.post(f"{BASE_URL}/api/player/instances", json={"box_id": "noob-orientation-server"})
+        assert inst_resp.status_code == 200, inst_resp.text
+        inst = inst_resp.json()
+        page = requests.get(f"http://{inst['entry_host']}:{inst['entry_port']}/").text
+        flag = _extract_flag(page)
+
+        # Solve only game A's challenge.
+        chal_a_id = chal_a.json()["id"]
+        submit = session.post(f"{BASE_URL}/api/player/submissions", json={"challenge_id": chal_a_id, "value": flag})
+        assert submit.status_code == 200 and submit.json()["correct"] is True
+
+        games_after = session.get(f"{BASE_URL}/api/player/games")
+        assert games_after.status_code == 200
+        by_id = {g["id"]: g for g in games_after.json()}
+        assert by_id[game_a_id]["solved"] == 1, "game A's own solve should count toward game A"
+        assert by_id[game_b_id]["solved"] == 0, "game A's solve must not leak into game B's count"
+
+        chals_b = session.get(f"{BASE_URL}/api/player/games/{game_b_id}/challenges")
+        assert chals_b.status_code == 200
+        b_entry = next(c for c in chals_b.json() if c["id"] == chal_b_id)
+        assert b_entry["solved"] is False
+
+        sb_a = session.get(f"{BASE_URL}/api/player/games/{game_a_id}/scoreboard")
+        sb_b = session.get(f"{BASE_URL}/api/player/games/{game_b_id}/scoreboard")
+        assert next(e for e in sb_a.json() if e["team_id"] == team["id"])["score"] == 50
+        assert next(e for e in sb_b.json() if e["team_id"] == team["id"])["score"] == 0
+    finally:
+        session.delete(f"{BASE_URL}/api/player/instances/noob-orientation-server")
+        admin.post(f"{BASE_URL}/api/admin/games/{game_a_id}/end")
+        admin.post(f"{BASE_URL}/api/admin/games/{game_b_id}/end")
 
 
 def test_admin_instances_dashboard_and_force_stop():

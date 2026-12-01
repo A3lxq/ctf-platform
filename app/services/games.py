@@ -11,22 +11,32 @@ class GameServiceError(Exception):
     pass
 
 
-def get_running_game(db: Session) -> models.Game | None:
-    return db.execute(select(models.Game).where(models.Game.status == models.GameStatus.RUNNING)).scalar_one_or_none()
+def get_running_games(db: Session) -> list[models.Game]:
+    return list(db.execute(select(models.Game).where(models.Game.status == models.GameStatus.RUNNING)).scalars())
 
 
-def create_game(db: Session, name: str, start_at=None, end_at=None) -> models.Game:
-    game = models.Game(name=name, start_at=start_at, end_at=end_at)
+def create_game(db: Session, name: str, start_at=None, end_at=None, description: str | None = None) -> models.Game:
+    game = models.Game(name=name, start_at=start_at, end_at=end_at, description=description)
     db.add(game)
     db.commit()
     db.refresh(game)
     return game
 
 
+def update_game(db: Session, game: models.Game, name: str | None, description: str | None) -> models.Game:
+    if name is not None:
+        game.name = name
+    if description is not None:
+        game.description = description
+    db.commit()
+    db.refresh(game)
+    return game
+
+
 def start_game(db: Session, game: models.Game) -> models.Game:
-    """App-level invariant: at most one RUNNING game at a time."""
-    if get_running_game(db) is not None:
-        raise GameServiceError("another game is already running -- end it first")
+    """Multiple games may be RUNNING simultaneously -- no uniqueness
+    check here any more (this project now hosts 3 real games side by
+    side, and a player picks which one to play from /games)."""
     game.status = models.GameStatus.RUNNING
     db.commit()
     db.refresh(game)

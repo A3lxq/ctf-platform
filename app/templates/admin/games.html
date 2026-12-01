@@ -9,7 +9,10 @@ function adminApp() {
     instances: [],
     selectedGameId: null,
     challenges: [],
+    scoreboard: [],
     newGameName: '',
+    newGameDescription: '',
+    gameBannerFiles: {},
     newChallenge: { box_id: '', flag_number: 1, title: '', points: 100, description: '' },
     boxes: [],
     advancedBoxMode: false,
@@ -25,6 +28,7 @@ function adminApp() {
       this.refreshInstances();
       this.refreshBoxes();
       this.refreshEventSettings();
+      setInterval(() => this.refreshScoreboard(), 10000);
     },
     refreshGames() {
       fetch('/api/admin/games').then(r => {
@@ -44,15 +48,35 @@ function adminApp() {
     selectGame(id) {
       this.selectedGameId = id;
       fetch(`/api/admin/games/${id}/challenges`).then(r => r.json()).then(chals => { this.challenges = chals; });
+      this.refreshScoreboard();
+    },
+    refreshScoreboard() {
+      if (this.selectedGameId === null) return;
+      fetch(`/api/admin/games/${this.selectedGameId}/scoreboard`).then(r => r.json()).then(sb => { this.scoreboard = sb; });
     },
     createGame() {
       if (!this.newGameName.trim()) return;
       fetch('/api/admin/games', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ name: this.newGameName }),
+        body: JSON.stringify({ name: this.newGameName, description: this.newGameDescription || null }),
       }).then(async r => {
         if (!r.ok) { const b = await r.json(); alert(b.detail); return; }
         this.newGameName = '';
+        this.newGameDescription = '';
+        this.refreshGames();
+      });
+    },
+    onGameBannerFileChange(gameId, e) {
+      this.gameBannerFiles[gameId] = e.target.files[0] || null;
+    },
+    uploadGameBanner(gameId) {
+      const file = this.gameBannerFiles[gameId];
+      if (!file) return;
+      const form = new FormData();
+      form.append('image', file);
+      fetch(`/api/admin/games/${gameId}/banner`, { method: 'POST', body: form }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); alert(b.detail || 'banner upload failed'); return; }
+        this.gameBannerFiles[gameId] = null;
         this.refreshGames();
       });
     },
@@ -199,17 +223,25 @@ function adminApp() {
 
   <section>
     <h2>Games</h2>
+    <p class="challenge-desc">Multiple games may run at once -- players pick which one to
+      play from their own /games page. Each game can have its own description and banner,
+      shown on that browsing page.</p>
     <form @submit.prevent="createGame()">
-      <input type="text" x-model="newGameName" placeholder="New game name">
+      <label>Name <input type="text" x-model="newGameName" placeholder="New game name"></label>
+      <label>Description <textarea x-model="newGameDescription" rows="2" placeholder="Shown on the player's /games page"></textarea></label>
       <button type="submit">Create game</button>
     </form>
     <table>
-      <thead><tr><th>Name</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Name</th><th>Status</th><th>Banner</th><th></th></tr></thead>
       <tbody>
         <template x-for="g in games" :key="g.id">
           <tr :class="{ selected: g.id === selectedGameId }">
             <td><a href="#" @click.prevent="selectGame(g.id)" x-text="g.name"></a></td>
             <td><span class="status-badge" x-text="g.status"></span></td>
+            <td>
+              <input type="file" accept=".png,.jpg,.jpeg,.webp" @change="onGameBannerFileChange(g.id, $event)">
+              <button @click="uploadGameBanner(g.id)" x-show="gameBannerFiles[g.id]">Upload</button>
+            </td>
             <td>
               <template x-if="g.status === 'draft'"><button @click="startGame(g.id)">Start</button></template>
               <template x-if="g.status === 'running'"><button @click="endGame(g.id)">End</button></template>
@@ -250,6 +282,19 @@ function adminApp() {
         <template x-for="c in challenges" :key="c.id">
           <tr><td x-text="c.box_id"></td><td x-text="c.flag_number"></td><td x-text="c.title"></td><td x-text="c.points"></td></tr>
         </template>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="scoreboard" x-show="selectedGameId !== null">
+    <h2>Scoreboard <span x-show="selectedGameId">(game #<span x-text="selectedGameId"></span>)</span></h2>
+    <table class="scoreboard">
+      <thead><tr><th>Rank</th><th>Team</th><th>Score</th></tr></thead>
+      <tbody>
+        <template x-for="e in scoreboard" :key="e.team_id">
+          <tr><td x-text="e.rank"></td><td x-text="e.team_name"></td><td x-text="e.score"></td></tr>
+        </template>
+        <template x-if="!scoreboard.length"><tr><td colspan="3">No teams yet.</td></tr></template>
       </tbody>
     </table>
   </section>

@@ -84,8 +84,14 @@ class Game(Base):
     start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    # App-level invariant (enforced in services/games.py, not the DB):
-    # at most one Game with status=RUNNING at a time.
+    # A game's own blurb + poster, shown on its card in /games and on
+    # its own challenge/scoreboard pages -- same pattern as
+    # EventSettings/BoxDisplay's banner_path (relative to
+    # config.UPLOADS_DIR, served through the existing /static mount).
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    banner_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Multiple games may be RUNNING at once -- no app-level invariant
+    # here any more (removed; see services/games.py).
 
     challenges: Mapped[list["Challenge"]] = relationship(back_populates="game", cascade="all, delete-orphan")
 

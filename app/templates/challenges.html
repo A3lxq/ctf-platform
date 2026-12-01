@@ -2,8 +2,9 @@
 {% block title %}Challenges{% endblock %}
 {% block content %}
 <script>
-function challengesApp() {
+function challengesApp(gameId) {
   return {
+    gameId: gameId,
     challenges: [],
     instances: {},
     boxDisplay: {},
@@ -11,18 +12,21 @@ function challengesApp() {
     feedback: {},
     loading: true,
     noGame: false,
+    selectedTier: null,
     now: Date.now(),
+    tierOrder: ['noob', 'beginner', 'intermediate', 'veteran', 'master', 'expert', 'legendary', 'god', 'bonus'],
     init() {
       setInterval(() => { this.now = Date.now(); }, 1000);
       this.refresh();
     },
     refresh() {
-      fetch('/api/player/challenges').then(r => {
+      fetch(`/api/player/games/${this.gameId}/challenges`).then(r => {
         if (r.status === 401) { window.location.href = '/login'; return Promise.reject(); }
+        if (r.status === 404) { this.noGame = true; this.loading = false; return Promise.reject(); }
         return r.json();
       }).then(challenges => {
         this.challenges = challenges;
-        this.noGame = challenges.length === 0;
+        if (this.selectedTier === null && this.tiers.length) this.selectedTier = this.tiers[0].tier;
         this.refreshBoxDisplay();
         return fetch('/api/player/instances').then(r => r.json());
       }).then(instances => {
@@ -44,13 +48,18 @@ function challengesApp() {
     boxTitle(boxId) {
       return (this.boxDisplay[boxId] && this.boxDisplay[boxId].display_name) || boxId;
     },
-    get groupedChallenges() {
+    get tiers() {
       const groups = {};
       for (const c of this.challenges) {
-        if (!groups[c.box_id]) groups[c.box_id] = { box_id: c.box_id, challenges: [] };
-        groups[c.box_id].challenges.push(c);
+        if (!groups[c.tier]) groups[c.tier] = { tier: c.tier, box_id: c.box_id, challenges: [] };
+        groups[c.tier].challenges.push(c);
       }
-      return Object.values(groups).sort((a, b) => a.box_id.localeCompare(b.box_id));
+      return Object.values(groups).sort((a, b) => this.tierOrder.indexOf(a.tier) - this.tierOrder.indexOf(b.tier));
+    },
+    tierSolved(tier) { return tier.challenges.filter(c => c.solved).length; },
+    tierBanner(tier) { return tier === 'bonus' ? null : `/static/tier-banners/${tier}.jpeg`; },
+    get selectedGroup() {
+      return this.tiers.find(t => t.tier === this.selectedTier) || null;
     },
     countdown(expiresAt) {
       const remaining = Math.max(0, new Date(expiresAt).getTime() - this.now);
@@ -96,42 +105,59 @@ function challengesApp() {
   };
 }
 </script>
-<div x-data="challengesApp()">
+<div x-data="challengesApp({{ game_id }})">
+  <p><a href="/games">&larr; All games</a></p>
   <h1>Challenges</h1>
+  <p><a href="/games/{{ game_id }}/scoreboard">View this game's scoreboard</a></p>
   <template x-if="loading"><p>Loading...</p></template>
-  <template x-if="!loading && noGame"><p>No game is currently running. Check back later.</p></template>
-  <template x-for="group in groupedChallenges" :key="group.box_id">
+  <template x-if="!loading && noGame"><p>This game isn't running right now.</p></template>
+
+  <div class="tier-ladder" x-show="!loading && !noGame">
+    <template x-for="tier in tiers" :key="tier.tier">
+      <button type="button" class="tier-rung" :class="{ active: tier.tier === selectedTier, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
+              @click="selectedTier = tier.tier">
+        <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-thumb" alt="">
+        <span class="tier-name" x-text="tier.tier"></span>
+        <span class="tier-progress">
+          <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
+          <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
+        </span>
+      </button>
+    </template>
+  </div>
+
+  <template x-if="selectedGroup">
     <section class="box-group">
-      <img x-show="boxDisplay[group.box_id] && boxDisplay[group.box_id].banner_url"
-           :src="boxDisplay[group.box_id] && boxDisplay[group.box_id].banner_url" class="box-banner" alt="">
-      <h2 x-text="boxTitle(group.box_id)"></h2>
-      <p class="challenge-desc" x-show="boxDisplay[group.box_id] && boxDisplay[group.box_id].description"
-         x-text="boxDisplay[group.box_id] && boxDisplay[group.box_id].description"></p>
+      <img x-show="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].banner_url"
+           :src="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].banner_url" class="box-banner" alt="">
+      <h2 x-text="boxTitle(selectedGroup.box_id)"></h2>
+      <p class="challenge-desc" x-show="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].description"
+         x-text="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].description"></p>
       <div class="instance-panel">
-        <template x-if="instances[group.box_id]">
+        <template x-if="instances[selectedGroup.box_id]">
           <div>
-            <span class="status-badge" x-text="instances[group.box_id].status"></span>
-            <template x-if="instances[group.box_id].status === 'running'">
+            <span class="status-badge" x-text="instances[selectedGroup.box_id].status"></span>
+            <template x-if="instances[selectedGroup.box_id].status === 'running'">
               <span>
-                <template x-for="p in (instances[group.box_id].ports && instances[group.box_id].ports.length ? instances[group.box_id].ports : [{host_port: instances[group.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
-                  <code x-text="instances[group.box_id].entry_host + ':' + p.host_port + ' (' + p.protocol + ')'"></code>
+                <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
+                  <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + p.protocol + ')'"></code>
                 </template>
-                <span class="countdown" x-text="countdown(instances[group.box_id].expires_at)"></span>
-                <button @click="renew(group.box_id)">+30m</button>
-                <button @click="stop(group.box_id)">Stop</button>
+                <span class="countdown" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
+                <button @click="renew(selectedGroup.box_id)">+30m</button>
+                <button @click="stop(selectedGroup.box_id)">Stop</button>
               </span>
             </template>
-            <template x-if="instances[group.box_id].status !== 'running'">
-              <button @click="start(group.box_id)">Retry start</button>
+            <template x-if="instances[selectedGroup.box_id].status !== 'running'">
+              <button @click="start(selectedGroup.box_id)">Retry start</button>
             </template>
           </div>
         </template>
-        <template x-if="!instances[group.box_id]">
-          <button @click="start(group.box_id)">Start instance</button>
+        <template x-if="!instances[selectedGroup.box_id]">
+          <button @click="start(selectedGroup.box_id)">Start instance</button>
         </template>
       </div>
       <ul class="challenge-list">
-        <template x-for="c in group.challenges" :key="c.id">
+        <template x-for="c in selectedGroup.challenges" :key="c.id">
           <li :class="{ solved: c.solved }">
             <strong x-text="c.title"></strong> (<span x-text="c.points"></span> pts)
             <p x-show="c.description" x-text="c.description" class="challenge-desc"></p>

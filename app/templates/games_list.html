@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Games{% endblock %}
+{% block content %}
+<script>
+function gamesListApp() {
+  return {
+    games: [],
+    loading: true,
+    init() {
+      fetch('/api/player/games').then(r => {
+        if (r.status === 401) { window.location.href = '/login'; return Promise.reject(); }
+        return r.json();
+      }).then(games => { this.games = games; this.loading = false; }).catch(() => {});
+    },
+    pct(g) {
+      return g.total ? Math.round((g.solved / g.total) * 100) : 0;
+    },
+  };
+}
+</script>
+<div x-data="gamesListApp()">
+  <h1>Games</h1>
+  <template x-if="loading"><p>Loading...</p></template>
+  <template x-if="!loading && games.length === 0">
+    <p class="no-games">No game is running right now. Check back once an admin starts one.</p>
+  </template>
+  <div class="game-grid">
+    <template x-for="g in games" :key="g.id">
+      <a class="game-card" :href="`/games/${g.id}/challenges`">
+        <img x-show="g.banner_url" :src="g.banner_url" class="game-card-banner" alt="">
+        <div class="game-card-body">
+          <h3 x-text="g.name"></h3>
+          <p x-show="g.description" x-text="g.description" class="game-card-desc"></p>
+          <div class="progress-row">
+            <span class="progress-label" x-text="g.solved + ' / ' + g.total + ' solved'"></span>
+            <span class="progress-label" x-text="pct(g) + '%'"></span>
+          </div>
+          <div class="progress-bar"><div class="progress-bar-fill" :style="`width: ${pct(g)}%`"></div></div>
+        </div>
+      </a>
+    </template>
+  </div>
+</div>
+{% endblock %}

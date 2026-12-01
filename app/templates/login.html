@@ -8,7 +8,7 @@
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({ name: $refs.name.value, password: $refs.password.value }),
   }).then(async r => {
-    if (r.ok) { window.location.href = '/challenges'; return; }
+    if (r.ok) { window.location.href = '/games'; return; }
     const body = await r.json();
     error = body.detail || 'login failed';
   })

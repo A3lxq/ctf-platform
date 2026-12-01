@@ -163,21 +163,13 @@ def test_admin_login_and_team_management():
 def test_game_and_challenge_crud():
     admin = _admin_session()
 
-    # Defensive: end any game left RUNNING by a crashed/previous run of
-    # this same test, so "at most one RUNNING game" doesn't spuriously
-    # block this run before it even starts its own game. Mirrors the
-    # orchestrator test suite's own "clean up leftover state before
-    # asserting on fresh state" convention.
-    games = admin.get(f"{BASE_URL}/api/admin/games")
-    assert games.status_code == 200
-    for g in games.json():
-        if g["status"] == "running":
-            admin.post(f"{BASE_URL}/api/admin/games/{g['id']}/end")
-
-    game = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-game-{_RUN_ID}"})
+    game = admin.post(
+        f"{BASE_URL}/api/admin/games", json={"name": f"test-game-{_RUN_ID}", "description": "a test game"}
+    )
     assert game.status_code == 200, game.text
     game_id = game.json()["id"]
     assert game.json()["status"] == "draft"
+    assert game.json()["description"] == "a test game"
 
     try:
         unknown_box = admin.post(
@@ -206,14 +198,17 @@ def test_game_and_challenge_crud():
         assert started.status_code == 200, started.text
         assert started.json()["status"] == "running"
 
+        # Multiple games may be RUNNING at once now -- no uniqueness
+        # invariant blocks a second game from starting while this one
+        # is still running.
         second_game = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-game-2-{_RUN_ID}"})
         assert second_game.status_code == 200
         second_id = second_game.json()["id"]
-        blocked_start = admin.post(f"{BASE_URL}/api/admin/games/{second_id}/start")
-        assert blocked_start.status_code == 409, blocked_start.text
+        second_started = admin.post(f"{BASE_URL}/api/admin/games/{second_id}/start")
+        assert second_started.status_code == 200, second_started.text
+        assert second_started.json()["status"] == "running"
+        admin.post(f"{BASE_URL}/api/admin/games/{second_id}/end")
     finally:
-        # Always release the RUNNING slot, pass or fail, so the next
-        # run of this file (or any other test) isn't left blocked.
         admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")
 
 
