@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from .. import schemas, security
+from ..services import games as games_service
+from ..services import scoreboard as scoreboard_service
 from ..services import settings as settings_service
 
 router = APIRouter(prefix="/api", tags=["public"])
@@ -28,3 +30,22 @@ def get_public_box_display(box_id: str, db: Session = Depends(security.get_db)):
         description=data["description"],
         banner_url=settings_service.banner_url(data["banner_path"]),
     )
+
+
+@router.get("/public/scoreboards", response_model=list[schemas.PublicGameScoreboardResponse])
+def get_public_scoreboards(db: Session = Depends(security.get_db)):
+    """Every RUNNING game's own flat standings plus score-over-time
+    graph data, no session required -- shown on the public landing
+    page, the player's /games screen, and reused by the admin
+    dashboard's own Scoreboard section for the graph half specifically
+    (the flat table there already came from the admin-scoped endpoint;
+    this is the same publicly-visible numbers either way)."""
+    return [
+        schemas.PublicGameScoreboardResponse(
+            game_id=game.id,
+            game_name=game.name,
+            entries=scoreboard_service.compute_scoreboard(db, game.id),
+            timeline=scoreboard_service.compute_timeline(db, game.id),
+        )
+        for game in games_service.get_running_games(db)
+    ]

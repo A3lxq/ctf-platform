@@ -134,6 +134,19 @@ def game_scoreboard(
     return scoreboard_service.compute_scoreboard(db, game.id)
 
 
+@router.get("/games/{game_id}/scoreboard/timeline", response_model=list[schemas.ScoreboardTimelineSeries])
+def game_scoreboard_timeline(
+    game_id: int, admin: models.Admin = Depends(security.current_admin), db: Session = Depends(security.get_db)
+):
+    """Mirrors /api/public/scoreboards' own timeline data, but admin-
+    scoped so the graph works for a DRAFT or ENDED game too -- the
+    public endpoint only ever covers RUNNING games."""
+    game = db.get(models.Game, game_id)
+    if game is None:
+        raise HTTPException(status_code=404, detail="game not found")
+    return scoreboard_service.compute_timeline(db, game.id)
+
+
 @router.get("/games/{game_id}/export/results.csv")
 def export_results_csv(
     game_id: int, admin: models.Admin = Depends(security.current_admin), db: Session = Depends(security.get_db)

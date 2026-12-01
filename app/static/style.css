@@ -120,3 +120,31 @@ table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; 
    generic form-filler, which doesn't execute CSS, is the one thing
    expected to still find and fill it. */
 .hp-field { position: absolute; left: -9999px; top: -9999px; }
+
+/* Shared scoreboard + score-over-time chart (app/static/scoreboard-chart.js) --
+   used on the public landing page, the player's /games screen, and the
+   admin dashboard. */
+.scoreboard-section { border: 1px solid var(--border); border-radius: 6px; background: var(--panel); padding: 1rem 1.25rem 1.25rem; margin: 1rem 0; }
+.scoreboard-section h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.scoreboard-layout { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+.scoreboard-layout table.scoreboard { flex: 1 1 260px; min-width: 220px; margin: 0; }
+.scoreboard-chart-wrap { flex: 2 1 420px; min-width: 280px; }
+.scoreboard-chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.sc-gridline { stroke: var(--border); stroke-width: 1; }
+.sc-axis-label { fill: var(--muted); font-size: 10px; }
+.sc-line { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sc-end-dot { stroke: var(--panel); stroke-width: 2; }
+.sc-end-label { font-size: 10px; dominant-baseline: middle; }
+.sc-crosshair { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
+.sc-hit-area { cursor: crosshair; }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.6rem; font-size: 0.82rem; color: var(--muted); }
+.sc-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sc-legend-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.sc-tooltip {
+  position: absolute; background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 0.5rem 0.65rem; font-size: 0.82rem; pointer-events: none; min-width: 9rem; z-index: 5;
+}
+.sc-tooltip-title { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; margin-bottom: 0.3rem; }
+.sc-tooltip-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0; }
+.sc-tooltip-key { width: 10px; height: 2px; border-radius: 1px; display: inline-block; flex-shrink: 0; }
+.sc-tooltip-name { color: var(--muted); }

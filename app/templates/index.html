@@ -2,12 +2,33 @@
 {% block title %}Halcyon Protocol{% endblock %}
 {% block content %}
 <div
-  x-data="{ role: null, eventName: 'Halcyon Protocol', eventDescription: '', bannerUrl: null }"
+  x-data="{
+    role: null, eventName: 'Halcyon Protocol', eventDescription: '', bannerUrl: null,
+    refreshScoreboards() {
+      fetch('/api/public/scoreboards').then(r => r.json()).then(games => {
+        const root = this.$refs.publicScoreboards;
+        root.querySelectorAll(':scope > div').forEach(el => {
+          if (!games.some(g => el.dataset.gameId === String(g.game_id))) el.remove();
+        });
+        for (const game of games) {
+          let container = root.querySelector(`[data-game-id='${game.game_id}']`);
+          if (!container) {
+            container = document.createElement('div');
+            container.dataset.gameId = game.game_id;
+            root.appendChild(container);
+          }
+          ScoreboardChart.renderScoreboardSection(container, game);
+        }
+      }).catch(() => {});
+    },
+  }"
   x-init="
     fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(me => { role = me ? me.role : null });
     fetch('/api/settings').then(r => r.json()).then(s => {
       eventName = s.name; eventDescription = s.description; bannerUrl = s.banner_url;
     });
+    refreshScoreboards();
+    setInterval(() => refreshScoreboards(), 15000);
   "
 >
   <img x-show="bannerUrl" :src="bannerUrl" class="event-banner" alt="">
@@ -27,5 +48,8 @@
       <a href="/login" class="button secondary">Log in</a>
     </p>
   </template>
+
+  <h2>Live scoreboards</h2>
+  <div x-ref="publicScoreboards"></div>
 </div>
 {% endblock %}

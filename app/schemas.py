@@ -174,6 +174,28 @@ class ScoreboardEntryResponse(BaseModel):
     last_solve_at: datetime | None
 
 
+class ScoreboardTimelinePoint(BaseModel):
+    t: datetime
+    score: int
+
+
+class ScoreboardTimelineSeries(BaseModel):
+    team_id: int
+    team_name: str
+    points: list[ScoreboardTimelinePoint]
+
+
+class PublicGameScoreboardResponse(BaseModel):
+    """One RUNNING game's full public scoreboard -- flat standings plus
+    the score-over-time graph data -- in one response, so the public
+    landing page, the player's /games screen, and the admin dashboard
+    can all render the same thing from the same endpoint."""
+    game_id: int
+    game_name: str
+    entries: list[ScoreboardEntryResponse]
+    timeline: list[ScoreboardTimelineSeries]
+
+
 class EventSettingsResponse(BaseModel):
     name: str
     description: str | None
