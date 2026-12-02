@@ -338,7 +338,7 @@ function adminApp() {
   <section id="scoreboard" x-show="selectedGameId !== null">
     <h2>Scoreboard <span x-show="selectedGameId">(game #<span x-text="selectedGameId"></span>)</span></h2>
     <div class="scoreboard-layout">
-      <div x-ref="scoreboardChart"></div>
+      <div x-ref="scoreboardChart" class="scoreboard-chart-slot"></div>
       <table class="scoreboard">
         <thead><tr><th>Rank</th><th>Team</th><th>Score</th></tr></thead>
         <tbody>

@@ -128,13 +128,30 @@ table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; 
 .scoreboard-section h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
 .scoreboard-layout { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
 .scoreboard-layout table.scoreboard { flex: 1 1 260px; min-width: 220px; margin: 0; }
-.scoreboard-chart-wrap { flex: 2 1 420px; min-width: 280px; }
-.scoreboard-chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+/* .scoreboard-chart-slot is the plain, class-less container the admin
+   dashboard renders the chart into (via renderChartOnly); the public
+   pages render straight into a div with .scoreboard-chart-wrap as its
+   own class (via renderScoreboardSection). Both need the same flex
+   sizing to actually get real width from their parent flex row --
+   without this, the admin's own unstyled wrapper div collapsed to a
+   sliver (confirmed directly: the chart rendered many times smaller
+   than the table beside it). */
+.scoreboard-chart-wrap, .scoreboard-chart-slot { flex: 3 1 640px; min-width: 460px; }
+/* The SVG itself keeps a hard floor (600px) on its OWN rendered width,
+   scrolling horizontally rather than shrinking further -- SVG text
+   sized in these user units (see .sc-axis-label/.sc-end-label below)
+   scales down with the rendered width, so letting it shrink freely
+   made every label illegibly tiny on anything narrower than the
+   chart's full ~720-unit design width. The scroll lives on this one
+   inner div only, never the whole page. */
+.sc-svg-scroll { overflow-x: auto; max-width: 100%; }
+.scoreboard-chart-svg { width: 100%; min-width: 600px; height: auto; display: block; overflow: visible; }
 .sc-gridline { stroke: var(--border); stroke-width: 1; }
-.sc-axis-label { fill: var(--muted); font-size: 10px; }
+.sc-axis-label { fill: var(--muted); font-size: 14px; }
 .sc-line { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .sc-end-dot { stroke: var(--panel); stroke-width: 2; }
-.sc-end-label { font-size: 10px; dominant-baseline: middle; }
+.sc-end-label { font-size: 14px; dominant-baseline: middle; }
+.sc-end-leader { stroke-width: 1; opacity: 0.6; }
 .sc-crosshair { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
 .sc-hit-area { cursor: crosshair; }
 .sc-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.6rem; font-size: 0.82rem; color: var(--muted); }

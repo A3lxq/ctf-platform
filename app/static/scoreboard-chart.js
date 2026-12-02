@@ -89,7 +89,12 @@
     }
 
     const W = 720, H = 320;
-    const M = { top: 16, right: 110, bottom: 28, left: 48 };
+    // right: wide enough for "Team Name (1234)" at the 14px end-label
+    // font-size without relying on SVG overflow -- the chart now sits
+    // inside a horizontally-scrollable div (.sc-svg-scroll) so content
+    // drawn past the SVG's own width gets clipped by that div instead
+    // of spilling out visibly the way plain `overflow: visible` used to.
+    const M = { top: 16, right: 160, bottom: 28, left: 48 };
     const plotW = W - M.left - M.right;
     const plotH = H - M.top - M.bottom;
 
@@ -135,6 +140,7 @@
     // One series per team -- step-after path, end-dot, direct end-label.
     const seriesGroup = el("g", { class: "sc-series" }, svg);
     const allPoints = []; // for the crosshair/tooltip layer
+    const endLabels = []; // resolved into non-overlapping positions below
     timeline.forEach((s, i) => {
       const color = SERIES_COLORS[i % SERIES_COLORS.length];
       const pts = s.points.map((p) => ({ x: x(new Date(p.t).getTime()), y: y(p.score), t: p.t, score: p.score }));
@@ -145,12 +151,37 @@
       el("path", { d, class: "sc-line", stroke: color, fill: "none" }, seriesGroup);
       const last = pts[pts.length - 1];
       el("circle", { cx: last.x, cy: last.y, r: 4, class: "sc-end-dot", fill: color }, seriesGroup);
-      const labelText = el("text", {
-        x: last.x + 8, y: last.y + 4, class: "sc-end-label", fill: color,
-      }, seriesGroup);
-      labelText.textContent = `${s.team_name} (${fmtScore(s.points[s.points.length - 1].score)})`;
+      endLabels.push({
+        color, x: last.x, trueY: last.y, labelY: last.y,
+        text: `${s.team_name} (${fmtScore(last.score)})`,
+      });
       allPoints.push({ color, name: s.team_name, points: pts });
     });
+
+    // Every series ends at the same "now" timestamp (same x), so tied
+    // or close scores otherwise stack their end-labels exactly on top
+    // of each other -- illegible. Sort by true Y and push each label
+    // down just enough to keep a minimum gap from the previous one,
+    // then draw a short leader line back to its own dot wherever that
+    // moved it a visible amount.
+    const MIN_LABEL_GAP = 16;
+    endLabels.sort((a, b) => a.trueY - b.trueY);
+    for (let k = 1; k < endLabels.length; k++) {
+      const minY = endLabels[k - 1].labelY + MIN_LABEL_GAP;
+      if (endLabels[k].labelY < minY) endLabels[k].labelY = minY;
+    }
+    for (const lbl of endLabels) {
+      if (Math.abs(lbl.labelY - lbl.trueY) > 2) {
+        el("line", {
+          x1: lbl.x + 5, y1: lbl.trueY, x2: lbl.x + 7, y2: lbl.labelY,
+          class: "sc-end-leader", stroke: lbl.color,
+        }, seriesGroup);
+      }
+      const labelText = el("text", {
+        x: lbl.x + 8, y: lbl.labelY + 4, class: "sc-end-label", fill: lbl.color,
+      }, seriesGroup);
+      labelText.textContent = lbl.text;
+    }
 
     // Legend -- always present for >= 2 series (end-labels already
     // name each line, but the legend is the dependable channel a
@@ -240,7 +271,10 @@
     hitArea.addEventListener("pointermove", onMove);
     hitArea.addEventListener("pointerleave", hideHover);
 
-    wrap.appendChild(svg);
+    const scroller = document.createElement("div");
+    scroller.className = "sc-svg-scroll";
+    scroller.appendChild(svg);
+    wrap.appendChild(scroller);
     wrap.appendChild(tooltip);
     return wrap;
   }
