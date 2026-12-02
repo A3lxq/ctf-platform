@@ -73,6 +73,7 @@ function adminApp() {
       if (!this.gameEdits[g.id]) {
         this.gameEdits[g.id] = {
           name: g.name, description: g.description || '', banner_url: g.banner_url, bannerFile: null, open: true,
+          deleteConfirmText: '',
         };
       } else {
         this.gameEdits[g.id].open = !this.gameEdits[g.id].open;
@@ -96,6 +97,20 @@ function adminApp() {
         edit.open = false;
         this.refreshGames();
       }).catch(() => {});
+    },
+    deleteGame(gameId) {
+      const edit = this.gameEdits[gameId];
+      const game = this.games.find(g => g.id === gameId);
+      if (!game || edit.deleteConfirmText !== game.name) return;
+      fetch(`/api/admin/games/${gameId}`, {
+        method: 'DELETE', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ confirm_name: edit.deleteConfirmText }),
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); alert(b.detail || 'delete failed'); return; }
+        delete this.gameEdits[gameId];
+        if (this.selectedGameId === gameId) this.selectedGameId = null;
+        this.refreshGames();
+      });
     },
     startGame(id) {
       fetch(`/api/admin/games/${id}/start`, { method: 'POST' }).then(async r => {
@@ -287,6 +302,24 @@ function adminApp() {
                   <label>Description <textarea x-model="gameEdits[g.id].description" rows="2"></textarea></label>
                   <label>Banner <input type="file" accept=".png,.jpg,.jpeg,.webp" @change="onGameEditBannerFileChange(g.id, $event)"></label>
                   <button @click="saveGameEdit(g.id)">Save</button>
+
+                  <div class="danger-zone">
+                    <h4>Delete this game</h4>
+                    <p class="challenge-desc">
+                      Permanently deletes <strong x-text="g.name"></strong>, every challenge under it, and every
+                      submission/solve ever recorded against it. Any instance still running for one of its boxes is
+                      torn down first. <strong>This cannot be undone.</strong>
+                    </p>
+                    <label>
+                      Type <strong x-text="g.name"></strong> to confirm
+                      <input type="text" x-model="gameEdits[g.id].deleteConfirmText" :placeholder="g.name" autocomplete="off">
+                    </label>
+                    <button
+                      class="danger-button"
+                      :disabled="gameEdits[g.id].deleteConfirmText !== g.name"
+                      @click="deleteGame(g.id)"
+                    >Delete this game</button>
+                  </div>
                 </div>
               </template>
             </td>

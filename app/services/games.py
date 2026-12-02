@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .. import models
@@ -56,3 +56,25 @@ def end_game(db: Session, game: models.Game) -> models.Game:
     instances_service.mass_teardown_for_game(db, game)
     db.refresh(game)
     return game
+
+
+def delete_game(db: Session, game: models.Game) -> None:
+    """Permanently deletes a game: every Challenge under it (via the
+    model's own cascade="all, delete-orphan"), every Submission and
+    Solve row scored against those challenges (no cascade defined for
+    either -- deleted explicitly here first, or they'd either orphan
+    or violate their own FK constraint), and tears down any instance
+    still running for a box_id this game used first, same sweep
+    end_game's own mass_teardown_for_game does, so nothing is left
+    behind in the orchestrator. Irreversible -- the API layer gates
+    this behind a type-the-name confirmation; this function itself
+    does no further confirmation of its own."""
+    instances_service.mass_teardown_for_game(db, game)
+    challenge_ids = [
+        row[0] for row in db.execute(select(models.Challenge.id).where(models.Challenge.game_id == game.id)).all()
+    ]
+    if challenge_ids:
+        db.execute(delete(models.Solve).where(models.Solve.challenge_id.in_(challenge_ids)))
+        db.execute(delete(models.Submission).where(models.Submission.challenge_id.in_(challenge_ids)))
+    db.delete(game)
+    db.commit()

@@ -63,6 +63,12 @@ class GameUpdateRequest(BaseModel):
     description: str | None = None
 
 
+class GameDeleteRequest(BaseModel):
+    # GitHub-style "type the name to confirm" -- compared against the
+    # game's own current name server-side; a mismatch deletes nothing.
+    confirm_name: str
+
+
 class GameResponse(BaseModel):
     id: int
     name: str

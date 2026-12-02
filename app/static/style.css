@@ -40,6 +40,13 @@ button, a.button {
 }
 a.button.secondary, button.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
 button:hover, a.button:hover { opacity: 0.88; }
+.danger-zone {
+  margin-top: 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--bad); border-radius: 6px;
+  background: rgba(248, 81, 73, 0.08);
+}
+.danger-zone h4 { margin: 0 0 0.4rem; color: var(--bad); }
+.danger-button { background: var(--bad); }
+.danger-button:disabled { background: var(--panel); color: var(--muted); border: 1px solid var(--border); cursor: not-allowed; opacity: 1; }
 .error { color: var(--bad); }
 .feedback { color: var(--muted); font-size: 0.9rem; }
 

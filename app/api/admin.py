@@ -58,6 +58,21 @@ def update_game(
     return _game_response(games_service.update_game(db, game, req.name, req.description))
 
 
+@router.delete("/games/{game_id}", status_code=204)
+def delete_game(
+    game_id: int,
+    req: schemas.GameDeleteRequest,
+    admin: models.Admin = Depends(security.current_admin),
+    db: Session = Depends(security.get_db),
+):
+    game = db.get(models.Game, game_id)
+    if game is None:
+        raise HTTPException(status_code=404, detail="game not found")
+    if req.confirm_name != game.name:
+        raise HTTPException(status_code=400, detail="typed name doesn't match this game's name -- nothing was deleted")
+    games_service.delete_game(db, game)
+
+
 @router.post("/games/{game_id}/banner", response_model=schemas.GameResponse)
 async def upload_game_banner(
     game_id: int,
