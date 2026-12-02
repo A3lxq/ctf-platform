@@ -276,21 +276,20 @@ table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; 
 .hp-field { position: absolute; left: -9999px; top: -9999px; }
 
 /* Shared scoreboard + score-over-time chart (app/static/scoreboard-chart.js) --
-   used on the public landing page, the player's /games screen, and the
-   admin dashboard. */
+   used on the public landing page and the dedicated /scoreboards page,
+   the single scoreboard view for players and admins alike. */
 .scoreboard-section { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); padding: 1.25rem 1.5rem 1.5rem; margin: 1.1rem 0; }
 .scoreboard-section h3 { margin: 0 0 0.9rem; font-size: 1.1rem; }
 .scoreboard-layout { display: flex; gap: 1.75rem; flex-wrap: wrap; align-items: flex-start; }
 .scoreboard-layout table.scoreboard { flex: 1 1 260px; min-width: 220px; margin: 0; }
-/* .scoreboard-chart-slot is the plain, class-less container the admin
-   dashboard renders the chart into (via renderChartOnly); the public
-   pages render straight into a div with .scoreboard-chart-wrap as its
-   own class (via renderScoreboardSection). Both need the same flex
-   sizing to actually get real width from their parent flex row --
-   without this, the admin's own unstyled wrapper div collapsed to a
-   sliver (confirmed directly: the chart rendered many times smaller
-   than the table beside it). */
-.scoreboard-chart-wrap, .scoreboard-chart-slot { flex: 3 1 640px; min-width: 460px; }
+.scoreboard-chart-wrap { flex: 3 1 640px; min-width: 460px; }
+/* Rank "medal" treatment for the top 3 -- rows already arrive in rank
+   order, so this is pure CSS (:nth-child), no change needed in
+   scoreboard-chart.js's own table-building code. */
+table.scoreboard tbody tr:nth-child(1) td:first-child { color: #ffd84a; font-weight: 700; }
+table.scoreboard tbody tr:nth-child(2) td:first-child { color: #cfd3db; font-weight: 700; }
+table.scoreboard tbody tr:nth-child(3) td:first-child { color: #d99a5b; font-weight: 700; }
+table.scoreboard td:last-child { font-family: var(--font-mono); font-weight: 600; }
 /* The SVG itself keeps a hard floor (600px) on its OWN rendered width,
    scrolling horizontally rather than shrinking further -- SVG text
    sized in these user units (see .sc-axis-label/.sc-end-label below)

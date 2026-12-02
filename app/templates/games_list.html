@@ -14,8 +14,6 @@ function gamesListApp() {
         if (r.status === 401) { window.location.href = '/login'; return Promise.reject(); }
         return r.json();
       }).then(games => { this.games = games; this.loading = false; }).catch(() => {});
-      this.refreshScoreboards();
-      setInterval(() => this.refreshScoreboards(), 15000);
       setInterval(() => { this.now = Date.now(); }, 1000);
       this.refreshInstances();
       setInterval(() => this.refreshInstances(), 5000);
@@ -54,23 +52,6 @@ function gamesListApp() {
         if (!r.ok) { const b = await r.json().catch(() => ({})); alert(b.detail || 'failed to stop instance'); }
         this.refreshInstances();
       });
-    },
-    refreshScoreboards() {
-      fetch('/api/public/scoreboards').then(r => r.json()).then(boards => {
-        const root = this.$refs.scoreboards;
-        root.querySelectorAll(':scope > div').forEach(el => {
-          if (!boards.some(b => el.dataset.gameId === String(b.game_id))) el.remove();
-        });
-        for (const board of boards) {
-          let container = root.querySelector(`[data-game-id='${board.game_id}']`);
-          if (!container) {
-            container = document.createElement('div');
-            container.dataset.gameId = board.game_id;
-            root.appendChild(container);
-          }
-          ScoreboardChart.renderScoreboardSection(container, board);
-        }
-      }).catch(() => {});
     },
   };
 }
@@ -127,8 +108,5 @@ function gamesListApp() {
       </template>
     </tbody>
   </table>
-
-  <h2>Scoreboards</h2>
-  <div x-ref="scoreboards"></div>
 </div>
 {% endblock %}

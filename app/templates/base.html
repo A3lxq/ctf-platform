@@ -29,6 +29,7 @@
         <template x-if="role === 'team'">
           <span>
             <a href="/games">Games</a>
+            <a href="/scoreboards">Scoreboard</a>
             <span class="nav-who" x-text="name"></span>
             <a href="#" @click.prevent="logout()">Log out</a>
           </span>
@@ -36,13 +37,14 @@
         <template x-if="role === 'admin'">
           <span>
             <a href="/admin/games">Admin</a>
-            <a href="/admin/games#scoreboard">Scoreboard</a>
+            <a href="/scoreboards">Scoreboard</a>
             <span class="nav-who" x-text="name"></span>
             <a href="#" @click.prevent="logout()">Log out</a>
           </span>
         </template>
         <template x-if="!role">
           <span>
+            <a href="/scoreboards">Scoreboard</a>
             <a href="/login">Log in</a>
             <a href="/register">Register</a>
           </span>

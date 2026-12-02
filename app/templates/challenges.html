@@ -147,7 +147,7 @@ function challengesApp(gameId) {
 <div x-data="challengesApp({{ game_id }})">
   <p><a href="/games">&larr; All games</a></p>
   <h1>Challenges</h1>
-  <p><a href="/games/{{ game_id }}/scoreboard">View this game's scoreboard</a></p>
+  <p><a href="/scoreboards">View the scoreboard</a></p>
   <template x-if="loading"><p>Loading...</p></template>
   <template x-if="!loading && noGame"><p>This game isn't running right now.</p></template>
 

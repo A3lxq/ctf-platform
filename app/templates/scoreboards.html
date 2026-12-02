@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Scoreboard{% endblock %}
+{% block content %}
+<script>
+function scoreboardsApp() {
+  return {
+    init() {
+      this.refresh();
+      setInterval(() => this.refresh(), 10000);
+    },
+    // Same no-session-required endpoint the landing page's own teaser
+    // uses (app/api/public.py) -- this is why one page here works for
+    // players, admins, and even a logged-out visitor alike, unlike the
+    // old per-game page which only ever worked for a team session.
+    refresh() {
+      fetch('/api/public/scoreboards').then(r => r.json()).then(boards => {
+        this.loading = false;
+        this.empty = boards.length === 0;
+        const root = this.$refs.scoreboards;
+        root.querySelectorAll(':scope > div').forEach(el => {
+          if (!boards.some(b => el.dataset.gameId === String(b.game_id))) el.remove();
+        });
+        for (const board of boards) {
+          let container = root.querySelector(`[data-game-id='${board.game_id}']`);
+          if (!container) {
+            container = document.createElement('div');
+            container.dataset.gameId = board.game_id;
+            root.appendChild(container);
+          }
+          ScoreboardChart.renderScoreboardSection(container, board);
+        }
+      }).catch(() => {});
+    },
+    loading: true,
+    empty: false,
+  };
+}
+</script>
+<div x-data="scoreboardsApp()">
+  <h1>Scoreboard</h1>
+  <template x-if="loading"><p>Loading...</p></template>
+  <template x-if="!loading && empty">
+    <p class="no-games">No game is running right now.</p>
+  </template>
+  <div x-ref="scoreboards"></div>
+</div>
+{% endblock %}

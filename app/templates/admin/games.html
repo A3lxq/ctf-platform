@@ -9,7 +9,6 @@ function adminApp() {
     instances: [],
     selectedGameId: null,
     challenges: [],
-    scoreboard: [],
     newGameName: '',
     newGameDescription: '',
     gameEdits: {},
@@ -28,7 +27,6 @@ function adminApp() {
       this.refreshInstances();
       this.refreshBoxes();
       this.refreshEventSettings();
-      setInterval(() => this.refreshScoreboard(), 10000);
     },
     refreshGames() {
       fetch('/api/admin/games').then(r => {
@@ -48,14 +46,6 @@ function adminApp() {
     selectGame(id) {
       this.selectedGameId = id;
       fetch(`/api/admin/games/${id}/challenges`).then(r => r.json()).then(chals => { this.challenges = chals; });
-      this.refreshScoreboard();
-    },
-    refreshScoreboard() {
-      if (this.selectedGameId === null) return;
-      fetch(`/api/admin/games/${this.selectedGameId}/scoreboard`).then(r => r.json()).then(sb => { this.scoreboard = sb; });
-      fetch(`/api/admin/games/${this.selectedGameId}/scoreboard/timeline`).then(r => r.json()).then(timeline => {
-        ScoreboardChart.renderChartOnly(this.$refs.scoreboardChart, timeline);
-      });
     },
     createGame() {
       if (!this.newGameName.trim()) return;
@@ -337,6 +327,7 @@ function adminApp() {
 
   <section x-show="selectedGameId !== null">
     <h2>Challenges <span x-show="selectedGameId">(game #<span x-text="selectedGameId"></span>)</span></h2>
+    <p class="challenge-desc"><a href="/scoreboards">View live standings for every running game &rarr;</a></p>
     <form @submit.prevent="createChallenge()">
       <label>Box
         <select x-model="newChallenge.box_id" required>
@@ -366,22 +357,6 @@ function adminApp() {
         </template>
       </tbody>
     </table>
-  </section>
-
-  <section id="scoreboard" x-show="selectedGameId !== null">
-    <h2>Scoreboard <span x-show="selectedGameId">(game #<span x-text="selectedGameId"></span>)</span></h2>
-    <div class="scoreboard-layout">
-      <div x-ref="scoreboardChart" class="scoreboard-chart-slot"></div>
-      <table class="scoreboard">
-        <thead><tr><th>Rank</th><th>Team</th><th>Score</th></tr></thead>
-        <tbody>
-          <template x-for="e in scoreboard" :key="e.team_id">
-            <tr><td x-text="e.rank"></td><td x-text="e.team_name"></td><td x-text="e.score"></td></tr>
-          </template>
-          <template x-if="!scoreboard.length"><tr><td colspan="3">No teams yet.</td></tr></template>
-        </tbody>
-      </table>
-    </div>
   </section>
 
   <section>

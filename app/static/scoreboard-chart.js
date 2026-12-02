@@ -1,9 +1,10 @@
 /*
  * Shared scoreboard + score-over-time chart renderer. Used by the
- * public landing page, the player's /games screen, and the admin
- * dashboard's Scoreboard section -- one implementation so all three
- * render identically from the same /api/public/scoreboards payload
- * shape: { game_id, game_name, entries, timeline }.
+ * public landing page's teaser and the dedicated /scoreboards page
+ * (the one scoreboard view for players, admins, and logged-out
+ * visitors alike) -- one implementation so both render identically
+ * from the same /api/public/scoreboards payload shape:
+ * { game_id, game_name, entries, timeline }.
  *
  * Built per this project's own dataviz method (categorical palette
  * validated against this platform's own dark surface #0f1115; step-
@@ -301,13 +302,5 @@
     container.appendChild(root);
   }
 
-  // Renders just the graph (no table, no heading) into `container` --
-  // for a caller that already has its own table/heading markup, such
-  // as the admin dashboard's existing Scoreboard section.
-  function renderChartOnly(container, timeline) {
-    container.innerHTML = "";
-    container.appendChild(buildChart(timeline));
-  }
-
-  global.ScoreboardChart = { renderScoreboardSection, renderChartOnly };
+  global.ScoreboardChart = { renderScoreboardSection };
 })(window);

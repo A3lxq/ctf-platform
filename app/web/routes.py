@@ -1,10 +1,8 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy.orm import Session
 
-from .. import boxes_catalog, models, security
-from ..services import scoreboard as scoreboard_service
+from .. import boxes_catalog, security
 
 router = APIRouter(tags=["web"])
 templates = Jinja2Templates(directory="app/templates")
@@ -40,29 +38,15 @@ def challenges_page(request: Request, game_id: int):
     return templates.TemplateResponse(request, "challenges.html", {"game_id": game_id})
 
 
-@router.get("/games/{game_id}/scoreboard", response_class=HTMLResponse)
-def scoreboard_page(request: Request, game_id: int):
-    return templates.TemplateResponse(request, "scoreboard.html", {"game_id": game_id})
-
-
-@router.get("/games/{game_id}/scoreboard/fragment", response_class=HTMLResponse)
-def scoreboard_fragment(request: Request, game_id: int, db: Session = Depends(security.get_db)):
-    """Polled by scoreboard.html via htmx every 10s -- server-rendered,
-    not a JSON API call, per this project's own stack decision (htmx
-    polling for the scoreboard, no websockets)."""
-    if request.session.get("team_id") is None:
-        return templates.TemplateResponse(
-            request, "_scoreboard_fragment.html", {"logged_in": False, "no_game": False, "entries": None}
-        )
-    game = db.get(models.Game, game_id)
-    if game is None or game.status != models.GameStatus.RUNNING:
-        return templates.TemplateResponse(
-            request, "_scoreboard_fragment.html", {"logged_in": True, "no_game": True, "entries": None}
-        )
-    entries = scoreboard_service.compute_scoreboard(db, game.id)
-    return templates.TemplateResponse(
-        request, "_scoreboard_fragment.html", {"logged_in": True, "no_game": False, "entries": entries}
-    )
+@router.get("/scoreboards", response_class=HTMLResponse)
+def scoreboards_page(request: Request):
+    """One page for every running game's standings, for players AND
+    admins alike (previously a per-game page that only ever worked for
+    a team session, duplicated yet again as an embedded section on
+    both /games and the admin dashboard) -- it renders from
+    /api/public/scoreboards, which needs no session at all, so there's
+    nothing left to gate here."""
+    return templates.TemplateResponse(request, "scoreboards.html", {})
 
 
 @router.get("/admin/games", response_class=HTMLResponse)
