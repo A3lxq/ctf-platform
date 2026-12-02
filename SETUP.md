@@ -170,7 +170,14 @@ suites' own registrations count against it same as any real one).
 # Docker path
 docker compose down -v   # -v also wipes the named volumes (both DBs + uploaded images)
 
-# Native path
+# Native path -- ./scripts/reset.sh does the steps below for you (stops
+# both services, wipes both databases, restarts), with a
+# type-"yes"-to-confirm prompt first since it's destructive:
+#   ./scripts/reset.sh                       # keeps .quickstart-secrets (same admin login after)
+#   ./scripts/reset.sh --wipe-secrets        # also regenerates admin password/secrets
+#   ./scripts/reset.sh --no-restart          # leaves it stopped instead of restarting
+#   ./scripts/reset.sh --yes                 # skips the confirmation prompt (for scripting)
+# Equivalent by hand:
 ./scripts/stop.sh
 rm -f platform.db ../ctf-orchestrator/orchestrator.db
 rm -f .quickstart-secrets   # also forces fresh admin credentials next run
