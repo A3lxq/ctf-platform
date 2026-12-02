@@ -86,13 +86,15 @@ function gamesListApp() {
       <a class="game-card" :href="`/games/${g.id}/challenges`">
         <img x-show="g.banner_url" :src="g.banner_url" class="game-card-banner" alt="">
         <div class="game-card-body">
-          <h3 x-text="g.name"></h3>
-          <p x-show="g.description" x-text="g.description" class="game-card-desc"></p>
-          <div class="progress-row">
-            <span class="progress-label" x-text="g.solved + ' / ' + g.total + ' solved'"></span>
-            <span class="progress-label" x-text="pct(g) + '%'"></span>
+          <h3 x-text="g.name" :title="g.name"></h3>
+          <p x-show="g.description" x-text="g.description" :title="g.description" class="game-card-desc"></p>
+          <div class="game-card-footer">
+            <div class="progress-row">
+              <span class="progress-label" x-text="g.solved + ' / ' + g.total + ' solved'"></span>
+              <span class="progress-label" x-text="pct(g) + '%'"></span>
+            </div>
+            <div class="progress-bar"><div class="progress-bar-fill" :style="`width: ${pct(g)}%`"></div></div>
           </div>
-          <div class="progress-bar"><div class="progress-bar-fill" :style="`width: ${pct(g)}%`"></div></div>
         </div>
       </a>
     </template>

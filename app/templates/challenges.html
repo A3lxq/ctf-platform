@@ -181,11 +181,13 @@ function challengesApp(gameId) {
         <div class="tier-card-banner-wrap">
           <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-card-banner" alt="">
         </div>
-        <span class="tier-card-name" x-text="tier.tier + ': ' + boxTitle(tier.box_id)"></span>
-        <span class="tier-progress">
-          <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
-          <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
-        </span>
+        <div class="tier-card-body">
+          <span class="tier-card-name" x-text="tier.tier + ': ' + boxTitle(tier.box_id)" :title="tier.tier + ': ' + boxTitle(tier.box_id)"></span>
+          <span class="tier-progress">
+            <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
+            <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
+          </span>
+        </div>
       </button>
     </template>
   </div>
