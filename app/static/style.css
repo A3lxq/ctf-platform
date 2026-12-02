@@ -123,6 +123,33 @@ table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; 
 .tier-rung .tier-progress .progress-bar { width: 6rem; }
 .tier-rung.tier-complete .tier-name { color: var(--good); }
 
+.tier-view-toggle { display: flex; gap: 0.4rem; margin: 1.25rem 0 0; }
+.tier-view-toggle button {
+  display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
+  padding: 0; margin: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--muted); cursor: pointer;
+}
+.tier-view-toggle button:hover { opacity: 1; border-color: var(--accent); color: var(--text); }
+.tier-view-toggle button.active { color: var(--accent); border-color: var(--accent); background: rgba(91, 140, 255, 0.08); }
+.tier-view-toggle svg { width: 1.1rem; height: 1.1rem; }
+
+/* Grid alternative to the tier-ladder above -- same data, same click
+   target (selectedBoxId), just laid out as cards so each box's own
+   banner artwork reads at a useful size instead of a small thumbnail. */
+.tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; margin: 0.75rem 0 1.75rem; }
+.tier-card {
+  display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  background: var(--panel); cursor: pointer; text-align: left; padding: 0; font: inherit; color: var(--text);
+}
+.tier-card:hover { border-color: var(--accent); }
+.tier-card.active { border-color: var(--accent); background: rgba(91, 140, 255, 0.08); }
+.tier-card-banner-wrap { width: 100%; aspect-ratio: 16 / 9; background: var(--bg); }
+.tier-card-banner { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tier-card-name { font-weight: 600; text-transform: capitalize; padding: 0.65rem 0.75rem 0.3rem; }
+.tier-card .tier-progress { padding: 0 0.75rem 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+.tier-card .tier-progress .progress-bar { flex: 1; }
+.tier-card.tier-complete .tier-card-name { color: var(--good); }
+
 /* Honeypot field: hidden from real users, never shown via CSS. A bot's
    generic form-filler, which doesn't execute CSS, is the one thing
    expected to still find and fill it. */

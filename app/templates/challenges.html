@@ -15,9 +15,18 @@ function challengesApp(gameId) {
     selectedBoxId: null,
     now: Date.now(),
     tierOrder: ['noob', 'beginner', 'intermediate', 'veteran', 'master', 'expert', 'legendary', 'god', 'bonus'],
+    // Remembered per-browser, not per-game -- a player switching to grid
+    // view almost certainly wants that for every game they look at, not
+    // just this one.
+    viewMode: 'list',
     init() {
+      try { this.viewMode = localStorage.getItem('challengesViewMode') || 'list'; } catch (e) {}
       setInterval(() => { this.now = Date.now(); }, 1000);
       this.refresh();
+    },
+    setViewMode(mode) {
+      this.viewMode = mode;
+      try { localStorage.setItem('challengesViewMode', mode); } catch (e) {}
     },
     refresh() {
       fetch(`/api/player/games/${this.gameId}/challenges`).then(r => {
@@ -121,12 +130,37 @@ function challengesApp(gameId) {
   <template x-if="loading"><p>Loading...</p></template>
   <template x-if="!loading && noGame"><p>This game isn't running right now.</p></template>
 
-  <div class="tier-ladder" x-show="!loading && !noGame">
+  <div class="tier-view-toggle" x-show="!loading && !noGame">
+    <button type="button" :class="{ active: viewMode === 'list' }" @click="setViewMode('list')" title="List view" aria-label="List view">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
+    <button type="button" :class="{ active: viewMode === 'grid' }" @click="setViewMode('grid')" title="Grid view" aria-label="Grid view">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    </button>
+  </div>
+
+  <div class="tier-ladder" x-show="!loading && !noGame && viewMode === 'list'">
     <template x-for="tier in tiers" :key="tier.box_id">
       <button type="button" class="tier-rung" :class="{ active: tier.box_id === selectedBoxId, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
               @click="selectedBoxId = tier.box_id">
         <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-thumb" alt="">
         <span class="tier-name" x-text="tier.tier + ': ' + boxTitle(tier.box_id)"></span>
+        <span class="tier-progress">
+          <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
+          <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
+        </span>
+      </button>
+    </template>
+  </div>
+
+  <div class="tier-grid" x-show="!loading && !noGame && viewMode === 'grid'">
+    <template x-for="tier in tiers" :key="tier.box_id">
+      <button type="button" class="tier-card" :class="{ active: tier.box_id === selectedBoxId, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
+              @click="selectedBoxId = tier.box_id">
+        <div class="tier-card-banner-wrap">
+          <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-card-banner" alt="">
+        </div>
+        <span class="tier-card-name" x-text="tier.tier + ': ' + boxTitle(tier.box_id)"></span>
         <span class="tier-progress">
           <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
           <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
