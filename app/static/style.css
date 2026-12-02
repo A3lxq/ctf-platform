@@ -428,14 +428,14 @@ table.scoreboard tr.own-team td:nth-child(2) { color: var(--accent); font-weight
    forced fallback image here: when there's no admin-uploaded banner,
    the plain heading (outside this component) sits directly on the
    page's own background instead. */
-.hero-banner { position: relative; width: 100%; min-height: 13rem; border-radius: 12px; overflow: hidden; margin: 1.5rem 0 1.5rem; border: 1px solid var(--border); }
+.hero-banner { position: relative; width: 100%; min-height: 20rem; border-radius: 12px; overflow: hidden; margin: 1.5rem 0 1.5rem; border: 1px solid var(--border); }
 .hero-banner-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .hero-banner::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(to top, rgba(10, 12, 16, 0.9) 10%, rgba(10, 12, 16, 0.3) 100%);
+  background: linear-gradient(to top, rgba(10, 12, 16, 0.92) 5%, rgba(10, 12, 16, 0.15) 60%, rgba(10, 12, 16, 0) 100%);
 }
-.hero-banner-content { position: relative; z-index: 1; height: 100%; display: flex; align-items: flex-end; padding: 1.5rem 2rem; }
-.hero-banner-content h1 { margin: 0; font-size: 2.2rem; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+.hero-banner-content { position: relative; z-index: 1; height: 100%; display: flex; align-items: flex-end; padding: 2.25rem 2.25rem; }
+.hero-banner-content h1 { margin: 0; font-size: 2.4rem; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
 
 /* Shared scoreboard + score-over-time chart (app/static/scoreboard-chart.js) --
    used on the public landing page and the dedicated /scoreboards page,
