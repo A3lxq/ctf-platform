@@ -25,8 +25,8 @@ def _headers() -> dict:
     return {}
 
 
-def _client() -> httpx.Client:
-    return httpx.Client(base_url=config.ORCHESTRATOR_URL, headers=_headers(), timeout=60.0)
+def _client(timeout: float = 60.0) -> httpx.Client:
+    return httpx.Client(base_url=config.ORCHESTRATOR_URL, headers=_headers(), timeout=timeout)
 
 
 def _raise_for_error(resp: httpx.Response) -> None:
@@ -39,10 +39,45 @@ def _raise_for_error(resp: httpx.Response) -> None:
         raise OrchestratorError(resp.status_code, detail)
 
 
+def _request(client: httpx.Client, method: str, url: str, **kwargs) -> httpx.Response:
+    """Every call in this module went through client.get/post/delete
+    directly before this, which only ever raises OrchestratorError for
+    a response the orchestrator actually sent back (_raise_for_error,
+    above). A connection failure or a client-side timeout raises a
+    plain httpx.HTTPError instead -- a completely different exception
+    class neither this module's own OrchestratorError nor any of its
+    callers (services/instances.py, api/player.py) ever caught, so it
+    propagated all the way up as an unhandled 500 with no usable
+    detail message. Confirmed as the real cause of "every box fails to
+    start" showing identically and instantly: the orchestrator being
+    unreachable (wrong URL, not running, network/firewall) hits this
+    exact gap on literally every instance call, not something specific
+    to any one box. Wrapping it into the same OrchestratorError every
+    caller already knows how to handle is the fix -- one place, not
+    one try/except added to every call site."""
+    try:
+        return client.request(method, url, **kwargs)
+    except httpx.HTTPError as e:
+        raise OrchestratorError(502, f"could not reach the orchestrator: {e}") from e
+
+
 def create_instance(team_id: int, box_id: str, team_secret: str, ttl_minutes: int | None = None) -> dict:
-    with _client() as client:
-        resp = client.post(
-            "/instances",
+    # The orchestrator's own POST /instances blocks synchronously on the
+    # full provision-then-wait-for-readiness pipeline for that one box --
+    # it does not return early and let readiness happen in the
+    # background. Several box specs (every domainzero AD DC box) declare
+    # their own readiness_timeout_seconds as high as 90.0, and the
+    # registry's own default for every other box is 30.0 -- both are
+    # the orchestrator's OWN internal budget, not a hint about how long
+    # the whole request can safely take on top of real container-start
+    # and (on a fresh/uncached deployment) image-pull time. The
+    # previous flat 60.0s timeout here could -- and on a slower host,
+    # reliably did -- fire a client-side timeout for a box that was
+    # still provisioning successfully server-side, surfacing as a
+    # start-instance failure for boxes that were never actually broken.
+    with _client(timeout=150.0) as client:
+        resp = _request(
+            client, "POST", "/instances",
             json={"team_id": team_id, "box_id": box_id, "team_secret": team_secret, "ttl_minutes": ttl_minutes},
         )
         _raise_for_error(resp)
@@ -55,7 +90,7 @@ def get_instance(instance_id: str) -> dict | None:
     an expired instance out from under this platform's local cache, not
     an error."""
     with _client() as client:
-        resp = client.get(f"/instances/{instance_id}")
+        resp = _request(client, "GET", f"/instances/{instance_id}")
         if resp.status_code == 404:
             return None
         _raise_for_error(resp)
@@ -64,7 +99,7 @@ def get_instance(instance_id: str) -> dict | None:
 
 def renew_instance(instance_id: str, extra_minutes: int) -> dict:
     with _client() as client:
-        resp = client.post(f"/instances/{instance_id}/renew", json={"extra_minutes": extra_minutes})
+        resp = _request(client, "POST", f"/instances/{instance_id}/renew", json={"extra_minutes": extra_minutes})
         _raise_for_error(resp)
         return resp.json()
 
@@ -75,7 +110,7 @@ def destroy_instance(instance_id: str) -> None:
     this exact instance_id was never known to it at all, which is still
     fine to treat as "already gone"."""
     with _client() as client:
-        resp = client.delete(f"/instances/{instance_id}")
+        resp = _request(client, "DELETE", f"/instances/{instance_id}")
         if resp.status_code == 404:
             return
         _raise_for_error(resp)
@@ -83,7 +118,7 @@ def destroy_instance(instance_id: str) -> None:
 
 def list_boxes() -> list[dict]:
     with _client() as client:
-        resp = client.get("/boxes")
+        resp = _request(client, "GET", "/boxes")
         _raise_for_error(resp)
         return resp.json()
 
@@ -96,8 +131,8 @@ def upload_box(spec_json: str, tarball: bytes) -> dict:
     orchestrator's own UploadBoxSpec does all the real validation, no
     need to parse/re-serialize it here too."""
     with httpx.Client(base_url=config.ORCHESTRATOR_URL, headers=_headers(), timeout=300.0) as client:
-        resp = client.post(
-            "/boxes",
+        resp = _request(
+            client, "POST", "/boxes",
             data={"spec": spec_json},
             files={"context": ("context.tar", tarball, "application/x-tar")},
         )

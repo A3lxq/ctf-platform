@@ -98,7 +98,10 @@ def stop_instance(db: Session, team: models.Team, box_id: str) -> None:
     row = get_team_instance(db, team.id, box_id)
     if row is None:
         return  # idempotent, matches the orchestrator's own DELETE semantics
-    orchestrator_client.destroy_instance(row.id)
+    try:
+        orchestrator_client.destroy_instance(row.id)
+    except orchestrator_client.OrchestratorError as e:
+        raise InstanceServiceError(502, f"orchestrator error: {e.detail}") from e
     row.status = models.TeamInstanceStatus.DESTROYED
     db.commit()
 
@@ -137,7 +140,10 @@ def force_stop_instance(db: Session, instance_id: str) -> models.TeamInstance:
     row = db.get(models.TeamInstance, instance_id)
     if row is None:
         raise InstanceServiceError(404, "instance not found")
-    orchestrator_client.destroy_instance(row.id)
+    try:
+        orchestrator_client.destroy_instance(row.id)
+    except orchestrator_client.OrchestratorError as e:
+        raise InstanceServiceError(502, f"orchestrator error: {e.detail}") from e
     row.status = models.TeamInstanceStatus.DESTROYED
     db.commit()
     db.refresh(row)

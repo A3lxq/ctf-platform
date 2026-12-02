@@ -131,7 +131,10 @@ def renew_instance(
 def stop_instance(
     box_id: str, team: models.Team = Depends(security.current_team), db: Session = Depends(security.get_db)
 ):
-    instances_service.stop_instance(db, team, box_id)
+    try:
+        instances_service.stop_instance(db, team, box_id)
+    except instances_service.InstanceServiceError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.detail) from e
 
 
 @router.post("/submissions", response_model=schemas.SubmissionResult)

@@ -50,7 +50,10 @@ function gamesListApp() {
       return `${m}:${String(s).padStart(2, '0')}`;
     },
     stopInstance(boxId) {
-      fetch(`/api/player/instances/${boxId}`, { method: 'DELETE' }).then(() => this.refreshInstances());
+      fetch(`/api/player/instances/${boxId}`, { method: 'DELETE' }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); alert(b.detail || 'failed to stop instance'); }
+        this.refreshInstances();
+      });
     },
     refreshScoreboards() {
       fetch('/api/public/scoreboards').then(r => r.json()).then(boards => {
