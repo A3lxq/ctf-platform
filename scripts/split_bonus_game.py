@@ -19,6 +19,15 @@ Challenge rows directly under "The Halcyon Protocol"):
 - If no such row exists anywhere yet, a fresh one is created directly
   under "Bonus Crossovers".
 
+The bonus game itself is found by what it HOLDS (an existing Challenge
+row for one of these box_ids, in any game other than Halcyon), not by
+matching the name "Bonus Crossovers" -- an admin renaming that game
+(fully supported) would otherwise make a name-based lookup fail on the
+next run and silently create a second, duplicate game with a fresh
+set of 9 challenges. Confirmed as a real bug after a rename, not a
+hypothetical one -- this script runs unconditionally on every
+quickstart.sh invocation.
+
 Run from anywhere: python3 scripts/split_bonus_game.py
 """
 import os
@@ -58,18 +67,33 @@ def main():
     models.init_db()
     db = models.get_session()
     try:
-        bonus_game = db.execute(
-            select(models.Game).where(models.Game.name == BONUS_GAME_NAME)
-        ).scalar_one_or_none()
-        if bonus_game is None:
-            bonus_game = games_service.create_game(db, BONUS_GAME_NAME, description=BONUS_GAME_DESCRIPTION)
-            print(f"Created game {BONUS_GAME_NAME!r} (id={bonus_game.id}).")
-        else:
-            print(f"Game {BONUS_GAME_NAME!r} already exists (id={bonus_game.id}), reusing it.")
-
         halcyon_game = db.execute(
             select(models.Game).where(models.Game.name == HALCYON_GAME_NAME)
         ).scalar_one_or_none()
+
+        # Find the bonus game by what it actually HOLDS (a challenge row
+        # for one of the bonus box_ids, in some game other than Halcyon),
+        # not by its current name -- an admin renaming "Bonus Crossovers"
+        # (a fully supported action) would otherwise make this match
+        # fail on the next run and silently create a brand-new duplicate
+        # game with a fresh set of 9 challenges, confirmed as a real bug
+        # a renamed game hit in practice, not a hypothetical one.
+        bonus_box_ids = list(BONUS_BOXES.keys())
+        existing_challenge = db.execute(
+            select(models.Challenge)
+            .join(models.Game, models.Game.id == models.Challenge.game_id)
+            .where(
+                models.Challenge.box_id.in_(bonus_box_ids),
+                models.Game.name != HALCYON_GAME_NAME,
+            )
+        ).scalars().first()
+
+        if existing_challenge is not None:
+            bonus_game = db.get(models.Game, existing_challenge.game_id)
+            print(f"Found existing bonus game {bonus_game.name!r} (id={bonus_game.id}), reusing it.")
+        else:
+            bonus_game = games_service.create_game(db, BONUS_GAME_NAME, description=BONUS_GAME_DESCRIPTION)
+            print(f"Created game {BONUS_GAME_NAME!r} (id={bonus_game.id}).")
 
         moved, created, skipped = 0, 0, 0
         for box_id, (tier, titles) in BONUS_BOXES.items():
