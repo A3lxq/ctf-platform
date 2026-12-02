@@ -1,5 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Halcyon Protocol{% endblock %}
+{% block title %}{{ og_name }}{% endblock %}
+{% block og_title %}{{ og_name }}{% endblock %}
+{% block og_description %}{{ og_description or "A capture-the-flag event -- register a team (solo is fine) and jump in." }}{% endblock %}
+{% block og_image %}{{ og_banner_url and (request.base_url|string + og_banner_url.lstrip('/')) or (request.base_url|string + "static/img/ops-center-bg.jpg") }}{% endblock %}
 {% block content %}
 <div
   x-data="{
@@ -31,27 +34,23 @@
     setInterval(() => refreshScoreboards(), 15000);
   "
 >
-  <div class="hero-banner">
-    <img :src="bannerUrl || '/static/img/ops-center-bg.jpg'" class="hero-banner-img" alt="">
-    <div class="hero-banner-content">
-      <h1 x-text="eventName"></h1>
-      <p x-show="eventDescription" x-text="eventDescription"></p>
-      <p x-show="!eventDescription">A capture-the-flag event across 8 boxes, noob to
-        legendary. Anyone can play -- register a team (solo is fine) and jump in.</p>
-      <template x-if="role === 'team'">
-        <p><a href="/games" class="button">Go to games</a></p>
-      </template>
-      <template x-if="role === 'admin'">
-        <p><a href="/admin/games" class="button">Go to admin dashboard</a></p>
-      </template>
-      <template x-if="!role">
-        <p>
-          <a href="/register" class="button">Register your team</a>
-          <a href="/login" class="button secondary">Log in</a>
-        </p>
-      </template>
-    </div>
-  </div>
+  <img x-show="bannerUrl" :src="bannerUrl" class="event-banner" alt="">
+  <h1 x-text="eventName"></h1>
+  <p x-show="eventDescription" x-text="eventDescription"></p>
+  <p x-show="!eventDescription">A capture-the-flag event across 8 boxes, noob to
+    legendary. Anyone can play -- register a team (solo is fine) and jump in.</p>
+  <template x-if="role === 'team'">
+    <p><a href="/games" class="button">Go to games</a></p>
+  </template>
+  <template x-if="role === 'admin'">
+    <p><a href="/admin/games" class="button">Go to admin dashboard</a></p>
+  </template>
+  <template x-if="!role">
+    <p>
+      <a href="/register" class="button">Register your team</a>
+      <a href="/login" class="button secondary">Log in</a>
+    </p>
+  </template>
 
   <h2>Live scoreboards</h2>
   <div x-ref="publicScoreboards"></div>

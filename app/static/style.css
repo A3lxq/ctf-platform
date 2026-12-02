@@ -47,31 +47,33 @@
 
 * { box-sizing: border-box; }
 html { background: var(--bg); }
+/* The ops-center image IS the platform's background -- set directly
+   on body itself (not a ::before pseudo-element) so there's no
+   z-index/stacking-context ambiguity to get wrong: a fixed child with
+   z-index:-1 under a `position:relative` parent that never gets its
+   OWN z-index set doesn't actually establish a stacking context, so
+   the child paints BEHIND the parent's own background instead of in
+   front of it -- confirmed directly (sampled a margin pixel and got
+   flat var(--bg), zero trace of the image). Putting it on body's own
+   background entirely sidesteps that. background-attachment: fixed
+   keeps it from scrolling with the page. Genuinely visible, not a
+   faint texture -- every real content surface (header, form, table,
+   card) has its own opaque --panel/--panel-2 background already, so
+   legibility never depends on this staying dim; only a light
+   darkening is needed so body text sitting directly over it (not
+   over a panel) stays readable. */
 body {
   font-family: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
   margin: 0;
   color: var(--text);
-  background: var(--bg);
   line-height: 1.55;
-  position: relative;
-}
-/* Ops-center atmosphere, everywhere -- fixed behind the whole site, so
-   heavily darkened it mostly only shows in the margins and between
-   panels. Every real content surface (header, form, table, card) has
-   its own opaque --panel/--panel-2 background already, so legibility
-   never depends on this layer staying faint -- it's purely mood.
-   -1 z-index keeps it behind the toast stack and everything else. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
   background:
-    linear-gradient(rgba(10, 12, 16, 0.89), rgba(10, 12, 16, 0.94)),
+    linear-gradient(rgba(10, 12, 16, 0.38), rgba(10, 12, 16, 0.58)),
     url('/static/img/ops-center-bg.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 /* The max-width constraint lives on header's inner nav and on main --
    NOT on body -- so the header's own background can run full-bleed
@@ -352,23 +354,6 @@ ul.challenge-list li.flash-incorrect { animation: flash-incorrect-kf 0.9s ease; 
 .skeleton-card { height: 22rem; }
 .skeleton-tier { aspect-ratio: 4 / 3; }
 
-/* Landing-page hero -- the same banner-image + gradient-scrim +
-   overlaid-title pattern already used at card scale (.game-card,
-   .tier-card), just bigger: the ops-center image gets to actually be
-   seen here, not just felt as background texture like body::before
-   above. Falls back to it whenever the admin hasn't uploaded their
-   own event banner (bannerUrl is null) -- never no image at all. */
-.hero-banner { position: relative; width: 100%; min-height: 22rem; border-radius: 12px; overflow: hidden; margin: 1.5rem 0 2rem; border: 1px solid var(--border); }
-.hero-banner-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.hero-banner::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(to top, rgba(10, 12, 16, 0.96) 5%, rgba(10, 12, 16, 0.6) 45%, rgba(10, 12, 16, 0.25) 100%);
-}
-.hero-banner-content { position: relative; z-index: 1; padding: 3rem 2.5rem 2.5rem; max-width: 40rem; }
-.hero-banner-content h1 { margin: 0 0 0.75rem; font-size: 2.6rem; }
-.hero-banner-content p { color: var(--text); font-size: 1.05rem; margin: 0 0 1.5rem; max-width: 34rem; }
-.hero-banner-content .button { margin-top: 0; }
-
 /* Own-team row on the scoreboard (ScoreboardChart.js's buildTable). */
 table.scoreboard tr.own-team { background: rgba(91, 140, 255, 0.1); }
 table.scoreboard tr.own-team td:nth-child(2) { color: var(--accent); font-weight: 600; }
@@ -417,3 +402,38 @@ table.scoreboard td:last-child { font-family: var(--font-mono); font-weight: 600
 .sc-tooltip-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0; }
 .sc-tooltip-key { width: 10px; height: 2px; border-radius: 1px; display: inline-block; flex-shrink: 0; }
 .sc-tooltip-name { color: var(--muted); }
+
+/* Utility: any raw identifier cell (box IDs, flag numbers) reads as
+   data, not prose -- same mono treatment already used for ports/IPs. */
+.mono { font-family: var(--font-mono); font-size: 0.9em; }
+
+/* Table rows get a hover highlight everywhere, not just the admin
+   dashboard's own selected-row state -- cheap, universal affordance
+   for any scannable table (challenges list, teams, instances, boxes). */
+tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+:root[data-theme="light"] tbody tr:hover { background: rgba(0, 0, 0, 0.025); }
+
+/* A score-over-time chart genuinely doesn't have room to be useful
+   below ~700px -- rather than forcing horizontal scroll on a phone,
+   drop it and let the flat standings table (the actually essential
+   information) take the full width. Progressive enhancement, not a
+   missing feature: the chart is still there on anything wider. */
+@media (max-width: 700px) {
+  .scoreboard-chart-wrap { display: none; }
+  .scoreboard-layout table.scoreboard { flex: 1 1 100%; }
+}
+
+/* Respect prefers-reduced-motion: every animation/transition this
+   project uses is decorative (a pulse, a shimmer, a flash, a hover
+   lift) rather than load-bearing for understanding state -- the
+   underlying text/color already carries the same information, so
+   freezing motion to near-instant loses nothing. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

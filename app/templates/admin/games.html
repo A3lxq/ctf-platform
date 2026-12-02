@@ -353,7 +353,7 @@ function adminApp() {
       <thead><tr><th>Box</th><th>#</th><th>Title</th><th>Points</th></tr></thead>
       <tbody>
         <template x-for="c in challenges" :key="c.id">
-          <tr><td x-text="c.box_id"></td><td x-text="c.flag_number"></td><td x-text="c.title"></td><td x-text="c.points"></td></tr>
+          <tr><td class="mono" x-text="c.box_id"></td><td class="mono" x-text="c.flag_number"></td><td x-text="c.title"></td><td class="mono" x-text="c.points"></td></tr>
         </template>
       </tbody>
     </table>
@@ -386,7 +386,7 @@ function adminApp() {
         <template x-for="i in instances" :key="i.id">
           <tr>
             <td x-text="i.team_name"></td>
-            <td x-text="i.box_id"></td>
+            <td class="mono" x-text="i.box_id"></td>
             <td><span class="status-badge" x-text="i.status"></span></td>
             <td><code x-show="i.status === 'running'" x-text="i.entry_host + ':' + i.entry_port"></code></td>
             <td><button x-show="i.status !== 'destroyed'" @click="forceStop(i.id)">Force stop</button></td>
@@ -403,7 +403,7 @@ function adminApp() {
       <tbody>
         <template x-for="b in boxes" :key="b.box_id">
           <tr>
-            <td x-text="b.box_id"></td>
+            <td class="mono" x-text="b.box_id"></td>
             <td x-text="b.is_multi_host ? 'yes' : 'no'"></td>
             <td>
               <template x-for="h in b.hosts.filter(h => h.front_door)" :key="h.name">

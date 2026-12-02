@@ -1,16 +1,27 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
 
 from .. import boxes_catalog, security
+from ..services import settings as settings_service
 
 router = APIRouter(tags=["web"])
 templates = Jinja2Templates(directory="app/templates")
 
 
 @router.get("/", response_class=HTMLResponse)
-def index(request: Request):
-    return templates.TemplateResponse(request, "index.html", {})
+def index(request: Request, db: Session = Depends(security.get_db)):
+    # The page's own content is still rendered client-side (fetches
+    # /api/settings itself, same as every other page) -- this lookup
+    # exists only so a shared link's OG preview card shows the real,
+    # admin-configured event name/description instead of a hardcoded
+    # default, which a social-media crawler (no JS) would otherwise see.
+    event = settings_service.get_event_settings(db)
+    return templates.TemplateResponse(
+        request, "index.html",
+        {"og_name": event.name, "og_description": event.description, "og_banner_url": settings_service.banner_url(event.banner_path)},
+    )
 
 
 @router.get("/register", response_class=HTMLResponse)
