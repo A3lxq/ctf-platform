@@ -1,73 +1,129 @@
 :root {
-  --bg: #0f1115;
-  --panel: #171a21;
-  --border: #2a2e37;
-  --text: #e4e6eb;
+  --bg: #0a0c10;
+  --panel: #12151c;
+  --panel-2: #1a1e27;
+  --border: #262b36;
+  --text: #e8eaf0;
   --muted: #8b90a0;
   --accent: #5b8cff;
+  --accent-2: #3ddcc9;
   --good: #3fb950;
   --bad: #f85149;
   --warn: #d29922;
+  --font-display: 'Space Grotesk', ui-sans-serif, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
+  --container: 1320px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+}
+
+/* Self-hosted (same convention as alpinejs.min.js/htmx.min.js below --
+   no CDN dependency, so the platform keeps working if this host ever
+   loses outbound internet access mid-event). */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal; font-weight: 500; font-display: swap;
+  src: url('/static/fonts/spacegrotesk-500.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal; font-weight: 700; font-display: swap;
+  src: url('/static/fonts/spacegrotesk-700.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal; font-weight: 400; font-display: swap;
+  src: url('/static/fonts/jetbrainsmono-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal; font-weight: 500; font-display: swap;
+  src: url('/static/fonts/jetbrainsmono-500.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal; font-weight: 600; font-display: swap;
+  src: url('/static/fonts/jetbrainsmono-600.ttf') format('truetype');
 }
 
 * { box-sizing: border-box; }
+html { background: var(--bg); }
 body {
-  font-family: system-ui, sans-serif;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 0 1rem 3rem;
+  font-family: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  margin: 0;
   color: var(--text);
   background: var(--bg);
+  line-height: 1.55;
 }
+/* The max-width constraint lives on header's inner nav and on main --
+   NOT on body -- so the header's own background can run full-bleed
+   edge to edge (the HTB/THM/Group-IB top-bar pattern) while its
+   content still lines up with the page content below it. */
+main { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter) 4rem; }
 
-header { padding: 1rem 0; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
-header nav { display: flex; justify-content: space-between; align-items: center; }
-header a.brand { font-weight: bold; font-size: 1.1rem; text-decoration: none; color: var(--text); }
-header .nav-links a { color: var(--text); text-decoration: none; margin-left: 1rem; }
-header .nav-links a:hover { color: var(--accent); }
-header .nav-who { margin-left: 1rem; color: var(--muted); }
+header { background: var(--panel); border-bottom: 1px solid var(--border); }
+header nav {
+  max-width: var(--container); margin: 0 auto; padding: 1.1rem var(--gutter);
+  display: flex; justify-content: space-between; align-items: center;
+}
+header a.brand {
+  font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; letter-spacing: -0.01em;
+  text-decoration: none; color: var(--text);
+}
+header .nav-links a { color: var(--muted); text-decoration: none; margin-left: 1.6rem; font-weight: 500; transition: color 0.15s; }
+header .nav-links a:hover { color: var(--text); }
+header .nav-who { margin-left: 1.6rem; color: var(--accent-2); font-family: var(--font-mono); font-size: 0.85rem; }
 
-h1 { font-size: 1.6rem; }
-h2 { font-size: 1.2rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.1rem; letter-spacing: -0.01em; margin: 1.75rem 0 1rem; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; margin-top: 2.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+h3 { font-family: var(--font-display); font-weight: 600; }
 
-label { display: block; margin: 0.75rem 0; }
-input, select, textarea { display: block; width: 100%; padding: 0.45rem; margin-top: 0.25rem; box-sizing: border-box;
-  background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }
-textarea { font-family: monospace; }
+label { display: block; margin: 0.9rem 0; }
+input, select, textarea { display: block; width: 100%; padding: 0.55rem 0.65rem; margin-top: 0.3rem; box-sizing: border-box;
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 5px; font-size: 0.95rem; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+textarea { font-family: var(--font-mono); }
 button, a.button {
-  margin-top: 1rem; padding: 0.5rem 1rem; background: var(--accent); color: white; border: none;
-  border-radius: 4px; cursor: pointer; font-size: 0.95rem; text-decoration: none; display: inline-block;
+  margin-top: 1rem; padding: 0.6rem 1.3rem; background: var(--accent); color: #fff; border: none;
+  border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 600; text-decoration: none; display: inline-block;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
 }
-a.button.secondary, button.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
-button:hover, a.button:hover { opacity: 0.88; }
+button:hover, a.button:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(91, 140, 255, 0.28); }
+a.button.secondary, button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+a.button.secondary:hover, button.secondary:hover { box-shadow: none; border-color: var(--accent); }
 .danger-zone {
-  margin-top: 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--bad); border-radius: 6px;
+  margin-top: 1.5rem; padding: 1rem 1.2rem; border: 1px solid var(--bad); border-radius: 8px;
   background: rgba(248, 81, 73, 0.08);
 }
-.danger-zone h4 { margin: 0 0 0.4rem; color: var(--bad); }
+.danger-zone h4 { margin: 0 0 0.4rem; color: var(--bad); font-family: var(--font-display); }
 .danger-button { background: var(--bad); }
-.danger-button:disabled { background: var(--panel); color: var(--muted); border: 1px solid var(--border); cursor: not-allowed; opacity: 1; }
+.danger-button:hover { box-shadow: 0 6px 18px rgba(248, 81, 73, 0.3); }
+.danger-button:disabled { background: var(--panel); color: var(--muted); border: 1px solid var(--border); cursor: not-allowed; opacity: 1; box-shadow: none; }
 .error { color: var(--bad); }
 .feedback { color: var(--muted); font-size: 0.9rem; }
 
-form { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin: 0.75rem 0; }
+form { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin: 0.9rem 0; }
 
-table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1.5rem; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); }
-th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; }
+table { width: 100%; border-collapse: collapse; margin: 0.9rem 0 1.75rem; }
+th, td { text-align: left; padding: 0.65rem 0.7rem; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--font-mono); }
+td code { font-family: var(--font-mono); }
 tr.selected { background: rgba(91, 140, 255, 0.08); }
 
 .status-badge {
-  display: inline-block; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.8rem;
-  text-transform: uppercase; background: var(--border); color: var(--text);
+  display: inline-block; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.75rem;
+  text-transform: uppercase; letter-spacing: 0.03em; font-family: var(--font-mono); font-weight: 600;
+  background: var(--border); color: var(--text);
 }
+.status-badge.status-running { background: rgba(61, 220, 201, 0.15); color: var(--accent-2); }
+.status-badge.status-pending, .status-badge.status-provisioning { background: rgba(210, 153, 34, 0.15); color: var(--warn); }
+.status-badge.status-error, .status-badge.status-destroyed, .status-badge.status-failed { background: rgba(248, 81, 73, 0.14); color: var(--bad); }
 
-.box-group { border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; background: var(--panel); }
+.box-group { border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.75rem; background: var(--panel); }
 .box-group h2 { margin-top: 0; border-bottom: none; }
-.box-banner { max-width: 100%; max-height: 10rem; display: block; border-radius: 4px; margin-bottom: 0.75rem; object-fit: cover; }
-.event-banner { max-width: 100%; max-height: 14rem; display: block; border-radius: 6px; margin-bottom: 1rem; object-fit: cover; }
-.instance-panel { margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-.instance-panel code { background: var(--bg); padding: 0.2rem 0.4rem; border-radius: 3px; border: 1px solid var(--border); }
+.box-banner { max-width: 100%; max-height: 13rem; width: 100%; display: block; border-radius: 6px; margin-bottom: 1rem; object-fit: cover; }
+.event-banner { max-width: 100%; max-height: 18rem; width: 100%; display: block; border-radius: 8px; margin-bottom: 1.25rem; object-fit: cover; }
+.instance-panel { margin-bottom: 1.1rem; display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.instance-panel code { font-family: var(--font-mono); background: var(--bg); padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--border); }
 .instance-panel button { margin-top: 0; }
 .deploy-status { display: flex; align-items: center; gap: 0.6rem; color: var(--muted); }
 .spinner {
@@ -76,106 +132,141 @@ tr.selected { background: rgba(91, 140, 255, 0.08); }
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.countdown { color: var(--warn); font-size: 0.9rem; }
+.countdown { color: var(--warn); font-family: var(--font-mono); font-size: 0.85rem; }
 
 ul.challenge-list { list-style: none; padding: 0; margin: 0; }
-ul.challenge-list li { border-top: 1px solid var(--border); padding: 0.75rem 0; }
+ul.challenge-list li { border-top: 1px solid var(--border); padding: 1rem 0; }
 ul.challenge-list li:first-child { border-top: none; }
 ul.challenge-list li.solved strong { color: var(--good); }
-ul.challenge-list form { display: flex; gap: 0.5rem; background: none; border: none; padding: 0; margin: 0.4rem 0 0; }
-ul.challenge-list form input { margin-top: 0; }
+ul.challenge-list form { display: flex; gap: 0.5rem; background: none; border: none; padding: 0; margin: 0.5rem 0 0; }
+ul.challenge-list form input { margin-top: 0; font-family: var(--font-mono); }
 ul.challenge-list form button { margin-top: 0; }
-.solved-badge { color: var(--good); font-weight: 600; }
-.challenge-desc { color: var(--muted); margin: 0.2rem 0; }
+.solved-badge { color: var(--good); font-weight: 600; font-family: var(--font-mono); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.challenge-desc { color: var(--muted); margin: 0.3rem 0; }
 
 table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; }
 
 /* Progress bar -- shared by game cards and tier rungs below. */
 .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
 .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
-.progress-label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.progress-label { font-size: 0.78rem; color: var(--muted); white-space: nowrap; font-family: var(--font-mono); }
+
+/* Tier/difficulty badge -- color-coded noob (calm green) through god
+   (intense purple), the same "glanceable difficulty" idea HTB's own
+   easy/medium/hard/insane pills use, extended to this project's own
+   8-tier ladder rather than reusing anyone's literal brand palette. */
+.tier-badge {
+  font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.04em; padding: 0.2rem 0.55rem; border-radius: 4px; display: inline-block;
+}
+.tier-badge-noob { background: rgba(63, 185, 80, 0.22); color: #6ee389; }
+.tier-badge-beginner { background: rgba(63, 185, 80, 0.16); color: #8fe8a6; }
+.tier-badge-intermediate { background: rgba(91, 140, 255, 0.22); color: #8fb0ff; }
+.tier-badge-veteran { background: rgba(61, 220, 201, 0.22); color: #6ef0dd; }
+.tier-badge-master { background: rgba(210, 153, 34, 0.22); color: #edc25f; }
+.tier-badge-expert { background: rgba(232, 131, 46, 0.24); color: #f5a461; }
+.tier-badge-legendary { background: rgba(248, 81, 73, 0.2); color: #ff9d97; }
+.tier-badge-god { background: rgba(183, 107, 255, 0.24); color: #d3a6ff; }
+.tier-badge-bonus { background: rgba(139, 144, 160, 0.2); color: var(--muted); }
 
 /* /games browsing grid: one card per RUNNING game, this team's own
    solved/total front and center -- the completion indicator the user
-   asked for. */
-.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.1rem; margin: 1.25rem 0; align-items: stretch; }
+   asked for. Title sits on the banner itself over a gradient scrim
+   (mission-card pattern), so the image reads as real artwork instead
+   of a thumbnail squeezed above a text block. */
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.4rem; margin: 1.5rem 0; align-items: stretch; }
 .game-card {
-  display: flex; flex-direction: column; height: 21rem; border: 1px solid var(--border); border-radius: 6px;
-  background: var(--panel); text-decoration: none; color: var(--text); overflow: hidden; transition: border-color 0.15s;
+  display: flex; flex-direction: column; height: 22rem; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--panel); text-decoration: none; color: var(--text); overflow: hidden;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.game-card:hover { border-color: var(--accent); }
-.game-card .game-card-banner { width: 100%; height: 9rem; object-fit: cover; display: block; background: var(--bg); flex-shrink: 0; }
-/* A fixed card height only looks deliberate if every zone inside it is
-   ALSO fixed/clamped -- title capped at one line, description at two,
-   both ellipsized rather than wrapping freely, so no single card's
-   text can ever push past what every other card in the row reserves.
-   The full text is never fully hidden -- :title gives the untruncated
-   string back as a hover tooltip. */
-.game-card .game-card-body { padding: 0.9rem 1rem 1.1rem; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.game-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); }
+.game-card-banner-wrap { position: relative; width: 100%; height: 11.5rem; flex-shrink: 0; overflow: hidden; background: var(--panel-2); }
+.game-card-banner-wrap::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(10, 12, 16, 0.92) 0%, rgba(10, 12, 16, 0.05) 65%, rgba(10, 12, 16, 0) 100%);
+}
+.game-card .game-card-banner { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+.game-card:hover .game-card-banner { transform: scale(1.05); }
 .game-card h3 {
-  margin: 0 0 0.3rem; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap;
+  position: absolute; left: 1.1rem; right: 1.1rem; bottom: 0.7rem; z-index: 1; margin: 0;
+  font-size: 1.2rem; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* A fixed card height only looks deliberate if every zone inside it is
+   ALSO fixed/clamped -- description capped at two lines and
+   ellipsized rather than wrapping freely, so no single card's text
+   can ever push past what every other card in the row reserves. The
+   full text is never fully hidden -- :title gives the untruncated
+   string back as a hover tooltip. */
+.game-card .game-card-body { padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .game-card .game-card-desc {
-  color: var(--muted); font-size: 0.88rem; margin: 0; display: -webkit-box;
+  color: var(--muted); font-size: 0.9rem; margin: 0; display: -webkit-box;
   -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.game-card .game-card-footer { margin-top: auto; padding-top: 0.75rem; flex-shrink: 0; }
-.game-card .progress-bar { margin-top: 0.3rem; }
+.game-card .game-card-footer { margin-top: auto; padding-top: 0.9rem; flex-shrink: 0; }
+.game-card .progress-bar { margin-top: 0.35rem; }
 .game-card .progress-row { display: flex; justify-content: space-between; align-items: baseline; }
-.no-games { color: var(--muted); padding: 2rem 0; text-align: center; }
+.no-games { color: var(--muted); padding: 2.5rem 0; text-align: center; }
 
 /* Tier picker inside a game: a vertical rank ladder (Noob at the
    bottom rung, God at the top) rather than a generic card grid --
    this project's own convention is one box per tier per game, so the
    ladder metaphor fits the subject directly. */
-.tier-ladder { display: flex; flex-direction: column-reverse; gap: 0.5rem; margin: 1.25rem 0 1.75rem; }
+.tier-ladder { display: flex; flex-direction: column-reverse; gap: 0.6rem; margin: 1.5rem 0 2rem; }
 .tier-rung {
-  display: flex; align-items: center; gap: 0.85rem; border: 1px solid var(--border); border-radius: 6px;
-  padding: 0.55rem 1rem; background: var(--panel); cursor: pointer; text-align: left; width: 100%;
-  font: inherit; color: var(--text);
+  display: flex; align-items: center; gap: 0.9rem; border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.65rem 1.1rem; background: var(--panel); cursor: pointer; text-align: left; width: 100%;
+  font: inherit; color: var(--text); transition: border-color 0.15s;
 }
 .tier-rung:hover { border-color: var(--accent); }
 .tier-rung.active { border-color: var(--accent); background: rgba(91, 140, 255, 0.08); }
-.tier-rung .tier-thumb { width: 2.75rem; height: 2.75rem; border-radius: 4px; object-fit: cover; flex-shrink: 0; background: var(--bg); }
-.tier-rung .tier-name { font-weight: 600; text-transform: capitalize; min-width: 7rem; }
-.tier-rung .tier-progress { margin-left: auto; display: flex; align-items: center; gap: 0.6rem; }
-.tier-rung .tier-progress .progress-bar { width: 6rem; }
-.tier-rung.tier-complete .tier-name { color: var(--good); }
+.tier-rung .tier-thumb { width: 3rem; height: 3rem; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: var(--bg); }
+.tier-rung .tier-box-title { font-weight: 600; }
+.tier-rung .tier-progress { margin-left: auto; display: flex; align-items: center; gap: 0.7rem; }
+.tier-rung .tier-progress .progress-bar { width: 6.5rem; }
+.tier-rung.tier-complete .tier-box-title { color: var(--good); }
 
-.tier-view-toggle { display: flex; gap: 0.4rem; margin: 1.25rem 0 0; }
+.tier-view-toggle { display: flex; gap: 0.4rem; margin: 1.5rem 0 0; }
 .tier-view-toggle button {
-  display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
-  padding: 0; margin: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 4px;
-  color: var(--muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
+  padding: 0; margin: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--muted); cursor: pointer; box-shadow: none;
 }
-.tier-view-toggle button:hover { opacity: 1; border-color: var(--accent); color: var(--text); }
+.tier-view-toggle button:hover { opacity: 1; border-color: var(--accent); color: var(--text); transform: none; box-shadow: none; }
 .tier-view-toggle button.active { color: var(--accent); border-color: var(--accent); background: rgba(91, 140, 255, 0.08); }
-.tier-view-toggle svg { width: 1.1rem; height: 1.1rem; }
+.tier-view-toggle svg { width: 1.15rem; height: 1.15rem; }
 
 /* Grid alternative to the tier-ladder above -- same data, same click
-   target (selectedBoxId), just laid out as cards so each box's own
-   banner artwork reads at a useful size instead of a small thumbnail. */
-.tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; margin: 0.75rem 0 1.75rem; align-items: stretch; }
+   target (selectedBoxId), just laid out as mission-style cards: box
+   artwork fills the tile, the difficulty badge and box title sit on
+   a gradient scrim over the image, and the only thing in the panel
+   below is the solved/total progress -- the card's overall height
+   now falls out naturally from the banner's own aspect-ratio plus one
+   fixed progress row, instead of a hand-picked fixed height. */
+.tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1.1rem; margin: 0.9rem 0 2rem; align-items: stretch; }
 .tier-card {
-  display: flex; flex-direction: column; height: 13rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
   background: var(--panel); cursor: pointer; text-align: left; padding: 0; font: inherit; color: var(--text);
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.tier-card:hover { border-color: var(--accent); }
+.tier-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
 .tier-card.active { border-color: var(--accent); background: rgba(91, 140, 255, 0.08); }
-.tier-card-banner-wrap { width: 100%; aspect-ratio: 16 / 9; background: var(--bg); flex-shrink: 0; }
-.tier-card-banner { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* Same fixed-tile treatment as .game-card: a long box title is capped
-   at one line (ellipsized, full text still reachable via the title
-   tooltip) rather than wrapping and growing the tile, and the
-   progress row is pinned to the bottom via margin-top: auto so every
-   card in a row lines up regardless of its own title's length. */
-.tier-card-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0.65rem 0.75rem 0.75rem; }
-.tier-card-name {
-  font-weight: 600; text-transform: capitalize; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; margin-bottom: 0.3rem;
+.tier-card-banner-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; background: var(--panel-2); flex-shrink: 0; overflow: hidden; }
+.tier-card-banner-wrap::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(10, 12, 16, 0.92) 0%, rgba(10, 12, 16, 0.1) 60%, rgba(10, 12, 16, 0) 100%);
 }
-.tier-card .tier-progress { margin-top: auto; display: flex; align-items: center; gap: 0.5rem; }
+.tier-card-banner { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+.tier-card:hover .tier-card-banner { transform: scale(1.05); }
+.tier-card-tier-badge { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; }
+.tier-card-name {
+  position: absolute; left: 0.7rem; right: 0.7rem; bottom: 0.5rem; z-index: 1;
+  font-family: var(--font-display); font-weight: 600; color: #fff; font-size: 0.95rem;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tier-card-body { padding: 0.65rem 0.75rem 0.8rem; flex-shrink: 0; }
+.tier-card .tier-progress { display: flex; align-items: center; gap: 0.5rem; }
 .tier-card .tier-progress .progress-bar { flex: 1; }
 .tier-card.tier-complete .tier-card-name { color: var(--good); }
 
@@ -187,9 +278,9 @@ table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; 
 /* Shared scoreboard + score-over-time chart (app/static/scoreboard-chart.js) --
    used on the public landing page, the player's /games screen, and the
    admin dashboard. */
-.scoreboard-section { border: 1px solid var(--border); border-radius: 6px; background: var(--panel); padding: 1rem 1.25rem 1.25rem; margin: 1rem 0; }
-.scoreboard-section h3 { margin: 0 0 0.75rem; font-size: 1.05rem; }
-.scoreboard-layout { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+.scoreboard-section { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); padding: 1.25rem 1.5rem 1.5rem; margin: 1.1rem 0; }
+.scoreboard-section h3 { margin: 0 0 0.9rem; font-size: 1.1rem; }
+.scoreboard-layout { display: flex; gap: 1.75rem; flex-wrap: wrap; align-items: flex-start; }
 .scoreboard-layout table.scoreboard { flex: 1 1 260px; min-width: 220px; margin: 0; }
 /* .scoreboard-chart-slot is the plain, class-less container the admin
    dashboard renders the chart into (via renderChartOnly); the public
@@ -210,19 +301,20 @@ table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; 
 .sc-svg-scroll { overflow-x: auto; max-width: 100%; }
 .scoreboard-chart-svg { width: 100%; min-width: 600px; height: auto; display: block; overflow: visible; }
 .sc-gridline { stroke: var(--border); stroke-width: 1; }
-.sc-axis-label { fill: var(--muted); font-size: 14px; }
+.sc-axis-label { fill: var(--muted); font-size: 14px; font-family: var(--font-mono); }
 .sc-line { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .sc-end-dot { stroke: var(--panel); stroke-width: 2; }
-.sc-end-label { font-size: 14px; dominant-baseline: middle; }
+.sc-end-label { font-size: 14px; dominant-baseline: middle; font-family: var(--font-mono); }
 .sc-end-leader { stroke-width: 1; opacity: 0.6; }
 .sc-crosshair { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
 .sc-hit-area { cursor: crosshair; }
-.sc-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.6rem; font-size: 0.82rem; color: var(--muted); }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.6rem; font-size: 0.82rem; color: var(--muted); font-family: var(--font-mono); }
 .sc-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
 .sc-legend-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .sc-tooltip {
   position: absolute; background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
   padding: 0.5rem 0.65rem; font-size: 0.82rem; pointer-events: none; min-width: 9rem; z-index: 5;
+  font-family: var(--font-mono);
 }
 .sc-tooltip-title { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; margin-bottom: 0.3rem; }
 .sc-tooltip-row { display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0; }

@@ -84,9 +84,11 @@ function gamesListApp() {
   <div class="game-grid">
     <template x-for="g in games" :key="g.id">
       <a class="game-card" :href="`/games/${g.id}/challenges`">
-        <img x-show="g.banner_url" :src="g.banner_url" class="game-card-banner" alt="">
-        <div class="game-card-body">
+        <div class="game-card-banner-wrap">
+          <img x-show="g.banner_url" :src="g.banner_url" class="game-card-banner" alt="">
           <h3 x-text="g.name" :title="g.name"></h3>
+        </div>
+        <div class="game-card-body">
           <p x-show="g.description" x-text="g.description" :title="g.description" class="game-card-desc"></p>
           <div class="game-card-footer">
             <div class="progress-row">
@@ -108,7 +110,7 @@ function gamesListApp() {
       <template x-for="i in instances" :key="i.id">
         <tr>
           <td x-text="boxTitle(i.box_id)"></td>
-          <td><span class="status-badge" x-text="i.status"></span></td>
+          <td><span class="status-badge" :class="'status-' + i.status" x-text="i.status"></span></td>
           <td>
             <template x-if="i.status === 'running'">
               <span>
