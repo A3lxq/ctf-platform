@@ -6,6 +6,9 @@ function gamesListApp() {
   return {
     games: [],
     loading: true,
+    instances: [],
+    boxDisplay: {},
+    now: Date.now(),
     init() {
       fetch('/api/player/games').then(r => {
         if (r.status === 401) { window.location.href = '/login'; return Promise.reject(); }
@@ -13,9 +16,41 @@ function gamesListApp() {
       }).then(games => { this.games = games; this.loading = false; }).catch(() => {});
       this.refreshScoreboards();
       setInterval(() => this.refreshScoreboards(), 15000);
+      setInterval(() => { this.now = Date.now(); }, 1000);
+      this.refreshInstances();
+      setInterval(() => this.refreshInstances(), 5000);
     },
     pct(g) {
       return g.total ? Math.round((g.solved / g.total) * 100) : 0;
+    },
+    // A player's only other way to learn which instances are active at
+    // all was a 429 error message on the *next* start attempt ("team
+    // already has 4 active instances") -- this surfaces the same list
+    // the error was always computed from, proactively, with each one's
+    // own address and time remaining.
+    refreshInstances() {
+      fetch('/api/player/instances').then(r => r.ok ? r.json() : []).then(instances => {
+        this.instances = instances.filter(i => i.status !== 'destroyed');
+        const boxIds = [...new Set(this.instances.map(i => i.box_id))];
+        Promise.all(boxIds.map(id =>
+          fetch(`/api/boxes-display/${id}`).then(r => r.ok ? r.json() : null)
+        )).then(results => {
+          for (const r of results) if (r) this.boxDisplay[r.box_id] = r;
+        });
+      }).catch(() => {});
+    },
+    boxTitle(boxId) {
+      return (this.boxDisplay[boxId] && this.boxDisplay[boxId].display_name) || boxId;
+    },
+    countdown(expiresAt) {
+      const remaining = Math.max(0, new Date(expiresAt).getTime() - this.now);
+      if (remaining <= 0) return 'expired';
+      const m = Math.floor(remaining / 60000);
+      const s = Math.floor((remaining % 60000) / 1000);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    },
+    stopInstance(boxId) {
+      fetch(`/api/player/instances/${boxId}`, { method: 'DELETE' }).then(() => this.refreshInstances());
     },
     refreshScoreboards() {
       fetch('/api/public/scoreboards').then(r => r.json()).then(boards => {
@@ -59,6 +94,32 @@ function gamesListApp() {
       </a>
     </template>
   </div>
+
+  <h2>Your running instances <span x-show="instances.length" x-text="'(' + instances.length + ')'"></span></h2>
+  <template x-if="!instances.length"><p class="no-games">No instances running right now -- start one from inside a game's challenges page.</p></template>
+  <table x-show="instances.length">
+    <thead><tr><th>Box</th><th>Status</th><th>Address</th><th>Time left</th><th></th></tr></thead>
+    <tbody>
+      <template x-for="i in instances" :key="i.id">
+        <tr>
+          <td x-text="boxTitle(i.box_id)"></td>
+          <td><span class="status-badge" x-text="i.status"></span></td>
+          <td>
+            <template x-if="i.status === 'running'">
+              <span>
+                <template x-for="p in (i.ports && i.ports.length ? i.ports : [{host_port: i.entry_port, protocol: 'tcp'}])" :key="p.host_port">
+                  <code x-text="i.entry_host + ':' + p.host_port"></code>
+                </template>
+              </span>
+            </template>
+            <template x-if="i.status !== 'running'"><span>&mdash;</span></template>
+          </td>
+          <td x-text="i.status === 'running' ? countdown(i.expires_at) : '—'"></td>
+          <td><button @click="stopInstance(i.box_id)">Stop</button></td>
+        </tr>
+      </template>
+    </tbody>
+  </table>
 
   <h2>Scoreboards</h2>
   <div x-ref="scoreboards"></div>
