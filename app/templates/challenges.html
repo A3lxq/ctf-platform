@@ -13,6 +13,18 @@ function challengesApp(gameId) {
     loading: true,
     noGame: false,
     selectedBoxId: null,
+    // Deploy state per box_id: { messageIndex, intervalId }. A plain
+    // start/stop call gives no real progress from the server -- this
+    // is staged, reassuring status text cycling on a timer (same spirit
+    // as TryHackMe's own "deploying machine" screen), not a real
+    // percentage, since there's nothing server-side to report one from.
+    starting: {},
+    deployMessages: [
+      'Starting instance...',
+      'Waking up the container...',
+      'Still deploying -- some boxes take a minute or two...',
+      'Almost there...',
+    ],
     now: Date.now(),
     tierOrder: ['noob', 'beginner', 'intermediate', 'veteran', 'master', 'expert', 'legendary', 'god', 'bonus'],
     // Remembered per-browser, not per-game -- a player switching to grid
@@ -87,12 +99,21 @@ function challengesApp(gameId) {
       return `expires in ${m}:${String(s).padStart(2, '0')}`;
     },
     start(boxId) {
+      const intervalId = setInterval(() => {
+        const s = this.starting[boxId];
+        if (!s) return;
+        s.messageIndex = Math.min(s.messageIndex + 1, this.deployMessages.length - 1);
+      }, 6000);
+      this.starting[boxId] = { messageIndex: 0, intervalId };
       fetch('/api/player/instances', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ box_id: boxId }),
       }).then(async r => {
         if (!r.ok) { const b = await r.json(); alert(b.detail || 'failed to start instance'); }
         this.refresh();
+      }).finally(() => {
+        clearInterval(intervalId);
+        delete this.starting[boxId];
       });
     },
     renew(boxId) {
@@ -177,26 +198,36 @@ function challengesApp(gameId) {
       <p class="challenge-desc" x-show="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].description"
          x-text="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].description"></p>
       <div class="instance-panel">
-        <template x-if="instances[selectedGroup.box_id]">
-          <div>
-            <span class="status-badge" x-text="instances[selectedGroup.box_id].status"></span>
-            <template x-if="instances[selectedGroup.box_id].status === 'running'">
-              <span>
-                <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
-                  <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + p.protocol + ')'"></code>
-                </template>
-                <span class="countdown" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
-                <button @click="renew(selectedGroup.box_id)">+30m</button>
-                <button @click="stop(selectedGroup.box_id)">Stop</button>
-              </span>
-            </template>
-            <template x-if="instances[selectedGroup.box_id].status !== 'running'">
-              <button @click="start(selectedGroup.box_id)">Retry start</button>
-            </template>
+        <template x-if="starting[selectedGroup.box_id]">
+          <div class="deploy-status">
+            <span class="spinner" aria-hidden="true"></span>
+            <span x-text="deployMessages[starting[selectedGroup.box_id].messageIndex]"></span>
           </div>
         </template>
-        <template x-if="!instances[selectedGroup.box_id]">
-          <button @click="start(selectedGroup.box_id)">Start instance</button>
+        <template x-if="!starting[selectedGroup.box_id]">
+          <div>
+            <template x-if="instances[selectedGroup.box_id]">
+              <div>
+                <span class="status-badge" x-text="instances[selectedGroup.box_id].status"></span>
+                <template x-if="instances[selectedGroup.box_id].status === 'running'">
+                  <span>
+                    <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
+                      <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + p.protocol + ')'"></code>
+                    </template>
+                    <span class="countdown" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
+                    <button @click="renew(selectedGroup.box_id)">+30m</button>
+                    <button @click="stop(selectedGroup.box_id)">Stop</button>
+                  </span>
+                </template>
+                <template x-if="instances[selectedGroup.box_id].status !== 'running'">
+                  <button @click="start(selectedGroup.box_id)">Retry start</button>
+                </template>
+              </div>
+            </template>
+            <template x-if="!instances[selectedGroup.box_id]">
+              <button @click="start(selectedGroup.box_id)">Start instance</button>
+            </template>
+          </div>
         </template>
       </div>
       <ul class="challenge-list">
