@@ -53,6 +53,25 @@ body {
   color: var(--text);
   background: var(--bg);
   line-height: 1.55;
+  position: relative;
+}
+/* Ops-center atmosphere, everywhere -- fixed behind the whole site, so
+   heavily darkened it mostly only shows in the margins and between
+   panels. Every real content surface (header, form, table, card) has
+   its own opaque --panel/--panel-2 background already, so legibility
+   never depends on this layer staying faint -- it's purely mood.
+   -1 z-index keeps it behind the toast stack and everything else. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(10, 12, 16, 0.89), rgba(10, 12, 16, 0.94)),
+    url('/static/img/ops-center-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 /* The max-width constraint lives on header's inner nav and on main --
    NOT on body -- so the header's own background can run full-bleed
@@ -332,6 +351,23 @@ ul.challenge-list li.flash-incorrect { animation: flash-incorrect-kf 0.9s ease; 
 .skeleton { background: linear-gradient(90deg, var(--panel) 25%, var(--panel-2) 50%, var(--panel) 75%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease-in-out infinite; border: 1px solid var(--border); border-radius: 10px; }
 .skeleton-card { height: 22rem; }
 .skeleton-tier { aspect-ratio: 4 / 3; }
+
+/* Landing-page hero -- the same banner-image + gradient-scrim +
+   overlaid-title pattern already used at card scale (.game-card,
+   .tier-card), just bigger: the ops-center image gets to actually be
+   seen here, not just felt as background texture like body::before
+   above. Falls back to it whenever the admin hasn't uploaded their
+   own event banner (bannerUrl is null) -- never no image at all. */
+.hero-banner { position: relative; width: 100%; min-height: 22rem; border-radius: 12px; overflow: hidden; margin: 1.5rem 0 2rem; border: 1px solid var(--border); }
+.hero-banner-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-banner::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(10, 12, 16, 0.96) 5%, rgba(10, 12, 16, 0.6) 45%, rgba(10, 12, 16, 0.25) 100%);
+}
+.hero-banner-content { position: relative; z-index: 1; padding: 3rem 2.5rem 2.5rem; max-width: 40rem; }
+.hero-banner-content h1 { margin: 0 0 0.75rem; font-size: 2.6rem; }
+.hero-banner-content p { color: var(--text); font-size: 1.05rem; margin: 0 0 1.5rem; max-width: 34rem; }
+.hero-banner-content .button { margin-top: 0; }
 
 /* Own-team row on the scoreboard (ScoreboardChart.js's buildTable). */
 table.scoreboard tr.own-team { background: rgba(91, 140, 255, 0.1); }
