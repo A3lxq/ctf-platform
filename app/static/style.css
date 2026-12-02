@@ -421,23 +421,21 @@ table.scoreboard tr.own-team { background: rgba(91, 140, 255, 0.1); }
 table.scoreboard tr.own-team td:nth-child(2) { color: var(--accent); font-weight: 600; }
 
 /* Landing-page hero, shown only when the admin has actually uploaded
-   an event banner -- the title sits on the image itself (gradient
-   scrim + overlaid text, same pattern as .game-card/.tier-card)
-   instead of a separate heading stacked right below a plain <img>,
-   which read as the event's name appearing twice in a row. No forced
-   fallback image here: when there's no admin-uploaded banner, the
-   plain heading (outside this component) sits directly on the page's
-   own background instead. */
-.hero-banner { position: relative; width: 100%; min-height: 20rem; border-radius: 12px; overflow: hidden; margin: 1.5rem 0 1.75rem; border: 1px solid var(--border); }
+   an event banner -- just the title sits on the image itself
+   (gradient scrim + overlaid text, same pattern as .game-card/
+   .tier-card), not the description/CTAs too, which stay as plain
+   text below exactly like the no-banner case already works. No
+   forced fallback image here: when there's no admin-uploaded banner,
+   the plain heading (outside this component) sits directly on the
+   page's own background instead. */
+.hero-banner { position: relative; width: 100%; min-height: 13rem; border-radius: 12px; overflow: hidden; margin: 1.5rem 0 1.5rem; border: 1px solid var(--border); }
 .hero-banner-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .hero-banner::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(to top, rgba(10, 12, 16, 0.96) 5%, rgba(10, 12, 16, 0.6) 45%, rgba(10, 12, 16, 0.25) 100%);
+  background: linear-gradient(to top, rgba(10, 12, 16, 0.9) 10%, rgba(10, 12, 16, 0.3) 100%);
 }
-.hero-banner-content { position: relative; z-index: 1; padding: 2.75rem 2.25rem 2.25rem; max-width: 40rem; }
-.hero-banner-content h1 { margin: 0 0 0.75rem; font-size: 2.4rem; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
-.hero-banner-content p { color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); font-size: 1.05rem; margin: 0 0 1.5rem; max-width: 34rem; }
-.hero-banner-content .button { margin-top: 0; }
+.hero-banner-content { position: relative; z-index: 1; height: 100%; display: flex; align-items: flex-end; padding: 1.5rem 2rem; }
+.hero-banner-content h1 { margin: 0; font-size: 2.2rem; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
 
 /* Shared scoreboard + score-over-time chart (app/static/scoreboard-chart.js) --
    used on the public landing page and the dedicated /scoreboards page,

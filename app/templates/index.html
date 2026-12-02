@@ -39,43 +39,26 @@
       <img :src="bannerUrl" class="hero-banner-img" alt="">
       <div class="hero-banner-content">
         <h1 x-text="eventName"></h1>
-        <p x-show="eventDescription" x-text="eventDescription"></p>
-        <p x-show="!eventDescription">A capture-the-flag event across 8 boxes, noob to
-          legendary. Anyone can play -- register a team (solo is fine) and jump in.</p>
-        <template x-if="role === 'team'">
-          <p><a href="/games" class="button">Go to games</a></p>
-        </template>
-        <template x-if="role === 'admin'">
-          <p><a href="/admin/games" class="button">Go to admin dashboard</a></p>
-        </template>
-        <template x-if="!role">
-          <p>
-            <a href="/register" class="button">Register your team</a>
-            <a href="/login" class="button secondary">Log in</a>
-          </p>
-        </template>
       </div>
     </div>
   </template>
   <template x-if="!bannerUrl">
-    <div>
-      <h1 x-text="eventName"></h1>
-      <p x-show="eventDescription" x-text="eventDescription"></p>
-      <p x-show="!eventDescription">A capture-the-flag event across 8 boxes, noob to
-        legendary. Anyone can play -- register a team (solo is fine) and jump in.</p>
-      <template x-if="role === 'team'">
-        <p><a href="/games" class="button">Go to games</a></p>
-      </template>
-      <template x-if="role === 'admin'">
-        <p><a href="/admin/games" class="button">Go to admin dashboard</a></p>
-      </template>
-      <template x-if="!role">
-        <p>
-          <a href="/register" class="button">Register your team</a>
-          <a href="/login" class="button secondary">Log in</a>
-        </p>
-      </template>
-    </div>
+    <h1 x-text="eventName"></h1>
+  </template>
+  <p x-show="eventDescription" x-text="eventDescription"></p>
+  <p x-show="!eventDescription">A capture-the-flag event across 8 boxes, noob to
+    legendary. Anyone can play -- register a team (solo is fine) and jump in.</p>
+  <template x-if="role === 'team'">
+    <p><a href="/games" class="button">Go to games</a></p>
+  </template>
+  <template x-if="role === 'admin'">
+    <p><a href="/admin/games" class="button">Go to admin dashboard</a></p>
+  </template>
+  <template x-if="!role">
+    <p>
+      <a href="/register" class="button">Register your team</a>
+      <a href="/login" class="button secondary">Log in</a>
+    </p>
   </template>
 
   <h2>Live scoreboards</h2>
