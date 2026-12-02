@@ -21,6 +21,8 @@ function gamesListApp() {
     pct(g) {
       return g.total ? Math.round((g.solved / g.total) * 100) : 0;
     },
+    get totalSolved() { return this.games.reduce((s, g) => s + g.solved, 0); },
+    get totalChallenges() { return this.games.reduce((s, g) => s + g.total, 0); },
     // A player's only other way to learn which instances are active at
     // all was a 429 error message on the *next* start attempt ("team
     // already has 4 active instances") -- this surfaces the same list
@@ -47,9 +49,18 @@ function gamesListApp() {
       const s = Math.floor((remaining % 60000) / 1000);
       return `${m}:${String(s).padStart(2, '0')}`;
     },
+    countdownLow(expiresAt) {
+      const remaining = new Date(expiresAt).getTime() - this.now;
+      return remaining > 0 && remaining <= 5 * 60000;
+    },
+    copyText(text) {
+      navigator.clipboard.writeText(text)
+        .then(() => window.showToast('Copied ' + text, 'success'))
+        .catch(() => window.showToast('Could not copy to clipboard'));
+    },
     stopInstance(boxId) {
       fetch(`/api/player/instances/${boxId}`, { method: 'DELETE' }).then(async r => {
-        if (!r.ok) { const b = await r.json().catch(() => ({})); alert(b.detail || 'failed to stop instance'); }
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'failed to stop instance'); }
         this.refreshInstances();
       });
     },
@@ -58,15 +69,38 @@ function gamesListApp() {
 </script>
 <div x-data="gamesListApp()">
   <h1>Games</h1>
-  <template x-if="loading"><p>Loading...</p></template>
+  <template x-if="loading">
+    <div class="game-grid">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  </template>
   <template x-if="!loading && games.length === 0">
     <p class="no-games">No game is running right now. Check back once an admin starts one.</p>
   </template>
-  <div class="game-grid">
+
+  <div class="stats-strip" x-show="!loading && games.length">
+    <div class="stat">
+      <span class="stat-value" x-text="totalSolved + ' / ' + totalChallenges"></span>
+      <span class="stat-label">Flags solved</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" x-text="instances.length"></span>
+      <span class="stat-label">Instances active</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" x-text="games.length"></span>
+      <span class="stat-label">Games running</span>
+    </div>
+  </div>
+
+  <div class="game-grid" x-show="!loading">
     <template x-for="g in games" :key="g.id">
       <a class="game-card" :href="`/games/${g.id}/challenges`">
         <div class="game-card-banner-wrap">
           <img x-show="g.banner_url" :src="g.banner_url" class="game-card-banner" alt="">
+          <span class="banner-fallback" x-show="!g.banner_url" x-text="g.name.charAt(0).toUpperCase()"></span>
           <h3 x-text="g.name" :title="g.name"></h3>
         </div>
         <div class="game-card-body">
@@ -96,13 +130,18 @@ function gamesListApp() {
             <template x-if="i.status === 'running'">
               <span>
                 <template x-for="p in (i.ports && i.ports.length ? i.ports : [{host_port: i.entry_port, protocol: 'tcp'}])" :key="p.host_port">
-                  <code x-text="i.entry_host + ':' + p.host_port"></code>
+                  <span>
+                    <code x-text="i.entry_host + ':' + p.host_port"></code>
+                    <button type="button" class="copy-btn" title="Copy address" @click="copyText(i.entry_host + ':' + p.host_port)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    </button>
+                  </span>
                 </template>
               </span>
             </template>
             <template x-if="i.status !== 'running'"><span>&mdash;</span></template>
           </td>
-          <td x-text="i.status === 'running' ? countdown(i.expires_at) : '—'"></td>
+          <td :class="{ 'countdown-low': i.status === 'running' && countdownLow(i.expires_at) }" x-text="i.status === 'running' ? countdown(i.expires_at) : '—'"></td>
           <td><button @click="stopInstance(i.box_id)">Stop</button></td>
         </tr>
       </template>

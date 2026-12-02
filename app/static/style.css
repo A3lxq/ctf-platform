@@ -275,6 +275,68 @@ table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; 
    expected to still find and fill it. */
 .hp-field { position: absolute; left: -9999px; top: -9999px; }
 
+/* Toast notifications (base.html's global window.showToast) -- replaces
+   every native alert() call site, which jarred badly against the rest
+   of this redesign. */
+.toast-stack { position: fixed; bottom: 1.5rem; right: 1.5rem; display: flex; flex-direction: column; gap: 0.6rem; z-index: 50; max-width: 24rem; }
+.toast {
+  background: var(--panel-2); border: 1px solid var(--border); border-left: 3px solid var(--bad);
+  border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.9rem; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  cursor: pointer; animation: toast-in 0.2s ease;
+}
+.toast-success { border-left-color: var(--good); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Copy-to-clipboard button next to an entry_host:port <code> chip. */
+.copy-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
+  padding: 0; margin: 0; background: transparent; border: 1px solid var(--border); border-radius: 4px;
+  color: var(--muted); cursor: pointer; vertical-align: middle; box-shadow: none;
+}
+.copy-btn:hover { color: var(--text); border-color: var(--accent); transform: none; box-shadow: none; }
+.copy-btn svg { width: 0.85rem; height: 0.85rem; }
+
+/* Countdown nearing expiry -- a steady pulse, not just a color change,
+   so it's noticeable even for a player not staring at the timer. */
+.countdown-low { color: var(--bad); animation: countdown-pulse 1.4s ease-in-out infinite; }
+@keyframes countdown-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* Monogram placeholder for a game/box with no banner uploaded -- a
+   deliberate fallback (first letter of its own name) rather than
+   leaving an empty rectangle that reads as a missing-image bug. */
+.banner-fallback {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-weight: 700; color: var(--border); font-size: 4.5rem; z-index: 0;
+}
+.tier-card-banner-wrap .banner-fallback { font-size: 3rem; }
+
+/* /games stats strip -- an at-a-glance progress summary (total flags
+   solved across every running game, active instances, games in play),
+   the same "profile header" idea HTB's own stat blocks use. */
+.stats-strip { display: flex; gap: 2.5rem; flex-wrap: wrap; margin: 1.5rem 0 1.75rem; padding: 1.25rem 1.75rem; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.stats-strip .stat { display: flex; flex-direction: column; gap: 0.2rem; }
+.stats-strip .stat-value { font-family: var(--font-display); font-weight: 700; font-size: 1.9rem; }
+.stats-strip .stat-label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--font-mono); }
+
+/* Challenge row: points badge + a brief flash on submit feedback. */
+.challenge-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+.points-badge { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+@keyframes flash-correct-kf { 0% { background: rgba(63, 185, 80, 0.22); } 100% { background: transparent; } }
+@keyframes flash-incorrect-kf { 0% { background: rgba(248, 81, 73, 0.2); } 100% { background: transparent; } }
+ul.challenge-list li.flash-correct { animation: flash-correct-kf 0.9s ease; }
+ul.challenge-list li.flash-incorrect { animation: flash-incorrect-kf 0.9s ease; }
+
+/* Loading skeletons -- shaped like the card grids they stand in for,
+   so the page doesn't visually jump once the real data lands. */
+@keyframes skeleton-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.skeleton { background: linear-gradient(90deg, var(--panel) 25%, var(--panel-2) 50%, var(--panel) 75%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease-in-out infinite; border: 1px solid var(--border); border-radius: 10px; }
+.skeleton-card { height: 22rem; }
+.skeleton-tier { aspect-ratio: 4 / 3; }
+
+/* Own-team row on the scoreboard (ScoreboardChart.js's buildTable). */
+table.scoreboard tr.own-team { background: rgba(91, 140, 255, 0.1); }
+table.scoreboard tr.own-team td:nth-child(2) { color: var(--accent); font-weight: 600; }
+
 /* Shared scoreboard + score-over-time chart (app/static/scoreboard-chart.js) --
    used on the public landing page and the dedicated /scoreboards page,
    the single scoreboard view for players and admins alike. */

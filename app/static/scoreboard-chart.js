@@ -44,7 +44,7 @@
 
   // Builds the flat <table class="scoreboard"> -- always present, so
   // every value the graph shows is also reachable without hovering.
-  function buildTable(entries) {
+  function buildTable(entries, ownTeamName) {
     const table = document.createElement("table");
     table.className = "scoreboard";
     const thead = document.createElement("thead");
@@ -61,6 +61,7 @@
     }
     for (const e of entries) {
       const tr = document.createElement("tr");
+      if (ownTeamName && e.team_name === ownTeamName) tr.className = "own-team";
       const rankTd = document.createElement("td");
       rankTd.textContent = e.rank;
       const nameTd = document.createElement("td");
@@ -297,7 +298,7 @@
     const layout = document.createElement("div");
     layout.className = "scoreboard-layout";
     layout.appendChild(buildChart(game.timeline));
-    layout.appendChild(buildTable(game.entries));
+    layout.appendChild(buildTable(game.entries, opts.ownTeamName));
     root.appendChild(layout);
     container.appendChild(root);
   }

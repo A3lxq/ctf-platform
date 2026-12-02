@@ -55,5 +55,33 @@
   <main>
     {% block content %}{% endblock %}
   </main>
+  <script>
+    // Alpine.store, not an x-init-defined closure -- x-init evaluates
+    // its expression as a single returnable value when it can, and a
+    // bare `window.showToast = (message, type) => {...}` assignment
+    // IS one (the assignment expression's own value is the function
+    // just assigned), which Alpine then invokes with no arguments as
+    // part of that same evaluation -- confirmed directly: every page
+    // load was producing one phantom toast with message: null before
+    // this was moved out of x-init entirely. A plain <script> plus
+    // Alpine.store() for the shared reactive list sidesteps directive
+    // expression evaluation altogether.
+    document.addEventListener('alpine:init', () => {
+      Alpine.store('toasts', { items: [] });
+    });
+    window.showToast = (message, type) => {
+      const id = Date.now() + Math.random();
+      Alpine.store('toasts').items.push({ id, message, type: type || 'error' });
+      setTimeout(() => {
+        const store = Alpine.store('toasts');
+        store.items = store.items.filter(t => t.id !== id);
+      }, 4000);
+    };
+  </script>
+  <div class="toast-stack" x-data="{}">
+    <template x-for="t in $store.toasts.items" :key="t.id">
+      <div class="toast" :class="'toast-' + t.type" x-text="t.message" @click="$store.toasts.items = $store.toasts.items.filter(x => x.id !== t.id)"></div>
+    </template>
+  </div>
 </body>
 </html>

@@ -4,7 +4,14 @@
 <script>
 function scoreboardsApp() {
   return {
+    ownTeamName: null,
     init() {
+      // Only a team session has a "own row" to highlight -- an admin
+      // or logged-out visitor's /api/auth/me either 404s or returns a
+      // non-team role, so ownTeamName just stays null for them.
+      fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(me => {
+        if (me && me.role === 'team') this.ownTeamName = me.name;
+      }).catch(() => {});
       this.refresh();
       setInterval(() => this.refresh(), 10000);
     },
@@ -27,7 +34,7 @@ function scoreboardsApp() {
             container.dataset.gameId = board.game_id;
             root.appendChild(container);
           }
-          ScoreboardChart.renderScoreboardSection(container, board);
+          ScoreboardChart.renderScoreboardSection(container, board, { ownTeamName: this.ownTeamName });
         }
       }).catch(() => {});
     },
