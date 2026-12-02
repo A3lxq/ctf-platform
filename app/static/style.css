@@ -16,6 +16,28 @@
   --gutter: clamp(1.25rem, 4vw, 3rem);
 }
 
+/* Light theme. Deliberately deeper/darker versions of each hue than
+   the dark theme's own brighter ones -- a color picked for contrast
+   against near-black fails badly against white (confirmed directly:
+   the dark theme's pale tier-badge/scoreboard-rank colors are
+   addressed as their own overrides further down, since those are
+   literal hex values, not these variables). The toggle (header) sets
+   this via a `data-theme` attribute on <html>, written synchronously
+   in <head> before first paint to avoid a flash of the wrong theme. */
+:root[data-theme="light"] {
+  --bg: #f3f4f7;
+  --panel: #ffffff;
+  --panel-2: #eef0f4;
+  --border: #d8dce3;
+  --text: #1a1d24;
+  --muted: #5b6270;
+  --accent: #3660d6;
+  --accent-2: #0f8a7a;
+  --good: #1f883d;
+  --bad: #cf222e;
+  --warn: #9a6700;
+}
+
 /* Self-hosted (same convention as alpinejs.min.js/htmx.min.js below --
    no CDN dependency, so the platform keeps working if this host ever
    loses outbound internet access mid-event). */
@@ -75,6 +97,19 @@ body {
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
+/* Light mode keeps the same photo (it's the platform's identity, not
+   just a dark-mode flourish) but washes it under a light tint instead
+   of a dark one, so it reads as "the background, lightened" rather
+   than a jarring dark photo sitting under a light UI. */
+:root[data-theme="light"] body {
+  background:
+    linear-gradient(rgba(243, 244, 247, 0.82), rgba(243, 244, 247, 0.9)),
+    url('/static/img/ops-center-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
 /* The max-width constraint lives on header's inner nav and on main --
    NOT on body -- so the header's own background can run full-bleed
    edge to edge (the HTB/THM/Group-IB top-bar pattern) while its
@@ -93,6 +128,17 @@ header a.brand {
 header .nav-links a { color: var(--muted); text-decoration: none; margin-left: 1.6rem; font-weight: 500; transition: color 0.15s; }
 header .nav-links a:hover { color: var(--text); }
 header .nav-who { margin-left: 1.6rem; color: var(--accent-2); font-family: var(--font-mono); font-size: 0.85rem; }
+.theme-toggle {
+  display: flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem;
+  padding: 0; margin: 0 0 0 1.4rem; background: transparent; border: 1px solid var(--border); border-radius: 6px;
+  color: var(--muted); cursor: pointer; box-shadow: none;
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--accent); transform: none; box-shadow: none; }
+.theme-toggle svg { width: 1.05rem; height: 1.05rem; }
+.theme-toggle .icon-sun { display: block; }
+.theme-toggle .icon-moon { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-sun { display: none; }
+:root[data-theme="light"] .theme-toggle .icon-moon { display: block; }
 
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.1rem; letter-spacing: -0.01em; margin: 1.75rem 0 1rem; }
 h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; margin-top: 2.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
@@ -189,6 +235,22 @@ table.scoreboard th:first-child, table.scoreboard td:first-child { width: 3rem; 
 .tier-badge-legendary { background: rgba(248, 81, 73, 0.2); color: #ff9d97; }
 .tier-badge-god { background: rgba(183, 107, 255, 0.24); color: #d3a6ff; }
 .tier-badge-bonus { background: rgba(139, 144, 160, 0.2); color: var(--muted); }
+/* These text colors were picked to pop against near-black. The grid
+   view's own tier-card badge always sits on a dark photo scrim
+   regardless of theme, so that usage stays exactly as-is -- but the
+   LIST view's rung badge sits directly on var(--panel), which turns
+   white in light mode, and every one of these pale pastels fails
+   badly there. Scoped to .tier-rung specifically (not a blanket
+   .tier-badge-* override) so the grid view keeps its original,
+   dark-scrim-appropriate colors. */
+:root[data-theme="light"] .tier-rung .tier-badge-noob { color: #1a7f37; }
+:root[data-theme="light"] .tier-rung .tier-badge-beginner { color: #2a8f4f; }
+:root[data-theme="light"] .tier-rung .tier-badge-intermediate { color: #2a52c9; }
+:root[data-theme="light"] .tier-rung .tier-badge-veteran { color: #0f766e; }
+:root[data-theme="light"] .tier-rung .tier-badge-master { color: #96650a; }
+:root[data-theme="light"] .tier-rung .tier-badge-expert { color: #b35613; }
+:root[data-theme="light"] .tier-rung .tier-badge-legendary { color: #b3261e; }
+:root[data-theme="light"] .tier-rung .tier-badge-god { color: #7e3ff2; }
 
 /* /games browsing grid: one card per RUNNING game, this team's own
    solved/total front and center -- the completion indicator the user
@@ -372,6 +434,12 @@ table.scoreboard tr.own-team td:nth-child(2) { color: var(--accent); font-weight
 table.scoreboard tbody tr:nth-child(1) td:first-child { color: #ffd84a; font-weight: 700; }
 table.scoreboard tbody tr:nth-child(2) td:first-child { color: #cfd3db; font-weight: 700; }
 table.scoreboard tbody tr:nth-child(3) td:first-child { color: #d99a5b; font-weight: 700; }
+/* The gold/silver/bronze picks above read fine on a dark panel but
+   two of the three are nearly invisible on white -- deepened for
+   light mode specifically. */
+:root[data-theme="light"] table.scoreboard tbody tr:nth-child(1) td:first-child { color: #9a6a00; }
+:root[data-theme="light"] table.scoreboard tbody tr:nth-child(2) td:first-child { color: #6b7280; }
+:root[data-theme="light"] table.scoreboard tbody tr:nth-child(3) td:first-child { color: #a1631f; }
 table.scoreboard td:last-child { font-family: var(--font-mono); font-weight: 600; }
 /* The SVG itself keeps a hard floor (600px) on its OWN rendered width,
    scrolling horizontally rather than shrinking further -- SVG text
