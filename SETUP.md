@@ -75,6 +75,20 @@ this repo) if it isn't already there, sets up a venv for each, builds
 every box image, and starts both as background processes. Stop
 everything with `./scripts/stop.sh`.
 
+**This path does not use `.env` at all** -- `.env`/`.env.example` only
+exist for Option A (Docker Compose reads `.env` automatically). If
+you've run `quickstart.sh` and go looking for a `.env` file to edit,
+you won't find one; that's expected, not a bug. Option B generates its
+own file instead, **`.quickstart-secrets`**, in this repo's root, the
+first time you run it -- open that one to change the admin password,
+public address, or either secret. It's a plain `KEY=value` file,
+sourced by the script on every run; edit it, then run
+`./scripts/stop.sh` followed by `./scripts/quickstart.sh` to pick up
+the change -- the script doesn't stop any already-running instance
+itself, so re-running it without stopping first just leaves the old
+process (and your old settings) bound to the port and silently fails
+to start the new one.
+
 ## 1c. Firewall: open the box instance port range
 
 Either setup path binds each player's box instance directly on this
