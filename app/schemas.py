@@ -1,7 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 
+from . import boxes_catalog
 from .models import GameStatus, TeamInstanceStatus
 
 
@@ -163,6 +164,11 @@ class TeamInstanceResponse(BaseModel):
     class Config:
         from_attributes = True
 
+    @model_validator(mode="after")
+    def _label_ports(self) -> "TeamInstanceResponse":
+        self.ports = boxes_catalog.label_ports(self.box_id, self.ports)
+        return self
+
 
 class StartInstanceRequest(BaseModel):
     box_id: str
@@ -237,3 +243,8 @@ class AdminInstanceResponse(BaseModel):
     created_at: datetime
     expires_at: datetime
     last_synced_at: datetime
+
+    @model_validator(mode="after")
+    def _label_ports(self) -> "AdminInstanceResponse":
+        self.ports = boxes_catalog.label_ports(self.box_id, self.ports)
+        return self

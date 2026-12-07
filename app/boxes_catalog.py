@@ -258,3 +258,48 @@ def is_known_box_id(box_id: str) -> bool:
 
 def box_ids_sorted_by_tier() -> list[str]:
     return sorted(BOXES, key=lambda b: TIER_ORDER.index(BOXES[b].tier))
+
+
+# Fallback for ports a box's own front_door_ports doesn't cover -- an
+# admin-uploaded custom box has no BOXES entry at all, and this is also
+# a safety net for any gap in a known box's curated list.
+WELL_KNOWN_PORT_LABELS: dict[int, str] = {
+    20: "ftp-data", 21: "ftp", 22: "ssh", 23: "telnet", 25: "smtp", 53: "dns",
+    80: "http", 88: "kerberos", 110: "pop3", 111: "rpc", 135: "rpc", 139: "smb",
+    143: "imap", 389: "ldap", 443: "https", 445: "smb", 464: "kpasswd",
+    465: "smtps", 587: "smtp", 636: "ldaps", 993: "imaps", 995: "pop3s",
+    1433: "mssql", 2222: "ssh", 3268: "gc", 3269: "gc-ssl", 3306: "mysql",
+    3389: "rdp", 5432: "postgres", 5900: "vnc", 6379: "redis",
+    8080: "http", 8443: "https", 9200: "elasticsearch", 27017: "mongodb",
+}
+
+
+def port_label(box_id: str, port: int) -> str | None:
+    """Best-effort service label for one published port (e.g. "ssh",
+    "ldap") -- checks the box's own curated front_door_ports first
+    (already comprehensive for every existing box, including internal
+    AD/Kerberos ports), then a well-known-port table for custom
+    admin-uploaded boxes or any gap in the curated list. None if truly
+    unknown, so callers can fall back to the raw transport protocol."""
+    entry = BOXES.get(box_id)
+    if entry is not None:
+        for p, label in entry.front_door_ports:
+            if p == port:
+                return label
+    return WELL_KNOWN_PORT_LABELS.get(port)
+
+
+def label_ports(box_id: str, ports: list | None) -> list | None:
+    """Returns a new ports list with a 'label' key added to each entry
+    -- shared by TeamInstanceResponse and AdminInstanceResponse so
+    player and admin views label ports identically. Never mutates the
+    input list/dicts (those may be the same objects backing a
+    TeamInstance ORM row)."""
+    if not ports:
+        return ports
+    labeled = []
+    for p in ports:
+        if isinstance(p, dict) and "container_port" in p:
+            p = {**p, "label": port_label(box_id, p["container_port"]) or p.get("protocol") or "tcp"}
+        labeled.append(p)
+    return labeled
