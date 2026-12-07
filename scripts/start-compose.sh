@@ -48,6 +48,8 @@ echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
 docker compose exec -T platform python3 scripts/seed_new_games.py
 echo "==> Filling in The Halcyon Protocol's missing challenges"
 docker compose exec -T platform python3 scripts/seed_halcyon_gaps.py
+echo "==> Setting grey-box starting-credential descriptions"
+docker compose exec -T platform python3 scripts/seed_greybox_descriptions.py
 
 echo
 echo "================================================================"

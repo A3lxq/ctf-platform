@@ -128,6 +128,9 @@ echo "==> Filling in The Halcyon Protocol's missing challenges"
 echo "==> Seeding Bonus Crossovers (the two standalone bonus boxes, in their own game)"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/split_bonus_game.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/split_bonus_game.py)"
+echo "==> Setting grey-box starting-credential descriptions"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_greybox_descriptions.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_greybox_descriptions.py)"
 
 echo
 echo "================================================================"
