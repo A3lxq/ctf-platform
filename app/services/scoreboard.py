@@ -6,7 +6,7 @@ something relative to a specific game. Ties broken by last_solve_at
 ascending -- the standard CTF convention: whoever's last solve first
 put them at their current score ranks above a later arrival at the
 same score."""
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -36,11 +36,10 @@ def compute_scoreboard(db: Session, game_id: int) -> list[dict]:
     entries = [
         {"team_id": r.id, "team_name": r.name, "score": r.score, "last_solve_at": r.last_solve_at} for r in rows
     ]
-    # Despite DateTime(timezone=True), SQLite round-trips naive
-    # datetimes (confirmed empirically) -- the "no solves yet"
-    # placeholder must be naive too, or comparing it against a real
-    # timestamp raises TypeError.
-    entries.sort(key=lambda e: (-e["score"], e["last_solve_at"] or datetime.max))
+    # models.UTCDateTime keeps every datetime read from the DB aware
+    # (UTC) -- the "no solves yet" placeholder must be aware too, or
+    # comparing it against a real timestamp raises TypeError.
+    entries.sort(key=lambda e: (-e["score"], e["last_solve_at"] or datetime.max.replace(tzinfo=timezone.utc)))
     for i, entry in enumerate(entries, start=1):
         entry["rank"] = i
     return entries
@@ -75,11 +74,12 @@ def compute_timeline(db: Session, game_id: int, top_n: int = 8) -> list[dict]:
         .order_by(models.Solve.solved_at)
     ).all()
 
-    # Naive (not models.utcnow()'s aware value) -- same reasoning as the
-    # sort key above: solved_at/start_at round-trip through SQLite as
-    # naive regardless of the column's own DateTime(timezone=True), and
-    # mixing an aware "now" in would raise on the start_t > ... compare.
-    now = datetime.utcnow()
+    # Aware (models.UTCDateTime keeps solved_at/start_at aware on read),
+    # so this synthetic "now" point must be aware too, or it'd raise on
+    # the start_t > ... compare below -- and a naive "now" would also
+    # serialize to the frontend without a 'Z'/offset, reintroducing the
+    # exact bug this type keeps everything else safe from.
+    now = models.utcnow()
     solves_by_team: dict[int, list] = {tid: [] for tid in team_ids}
     for r in rows:
         solves_by_team[r.team_id].append((r.solved_at, r.points))

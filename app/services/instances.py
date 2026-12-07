@@ -114,11 +114,10 @@ def list_all_instances(db: Session, staleness_seconds: int) -> list[models.TeamI
     from reconciliation.py's periodic sweep but synchronous and
     on-demand here since an admin page load is already a request."""
     rows = list(db.execute(select(models.TeamInstance)).scalars())
-    # Despite DateTime(timezone=True), SQLite round-trips naive
-    # datetimes (confirmed empirically, see services/scoreboard.py's
-    # own note) -- the threshold compared against a DB-loaded
-    # last_synced_at must be naive too, or this raises TypeError.
-    threshold = models.utcnow().replace(tzinfo=None) - timedelta(seconds=staleness_seconds)
+    # models.UTCDateTime keeps last_synced_at aware (UTC) on read, so
+    # this threshold must stay aware too, or the >= compare below raises
+    # TypeError.
+    threshold = models.utcnow() - timedelta(seconds=staleness_seconds)
     for row in rows:
         if row.status == models.TeamInstanceStatus.DESTROYED or row.last_synced_at >= threshold:
             continue

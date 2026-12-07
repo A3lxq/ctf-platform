@@ -14,12 +14,41 @@ from sqlalchemy import (
     create_engine,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
+from sqlalchemy.types import TypeDecorator
 
 from . import config
 
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+class UTCDateTime(TypeDecorator):
+    """SQLite silently drops tzinfo on DateTime(timezone=True) round-trips
+    -- confirmed empirically: write a timezone-aware UTC datetime, read it
+    back in a fresh session, tzinfo is None, same wall-clock value. Left
+    naive, this value serializes to JSON with no 'Z'/offset suffix, and a
+    browser's `new Date(...)` then parses it as LOCAL time instead of UTC
+    -- for any player not in UTC+0, every countdown/expiry computed from
+    it is wrong by their own UTC offset (this is the actual root cause
+    behind "says expired immediately" and "time not synced to the
+    server"). Every aware datetime this app ever constructs is already
+    UTC (utcnow() above is the only thing that builds one), so
+    re-attaching UTC tzinfo on read is correct and sufficient -- never a
+    silent misinterpretation of what the value actually means."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value
+
+    def process_result_value(self, value, dialect):
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value
 
 
 class Base(DeclarativeBase):
@@ -52,7 +81,7 @@ class Team(Base):
     # creation except the internal call to the orchestrator.
     team_secret: Mapped[str] = mapped_column(String(64))
     disabled: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
     solves: Mapped[list["Solve"]] = relationship(back_populates="team")
     instances: Mapped[list["TeamInstance"]] = relationship(back_populates="team")
@@ -72,7 +101,7 @@ class Admin(Base):
     username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(256))
     password_salt: Mapped[str] = mapped_column(String(64))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
 
 class Game(Base):
@@ -81,9 +110,9 @@ class Game(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(128))
     status: Mapped[GameStatus] = mapped_column(Enum(GameStatus), default=GameStatus.DRAFT)
-    start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    start_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    end_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     # A game's own blurb + poster, shown on its card in /games and on
     # its own challenge/scoreboard pages -- same pattern as
     # EventSettings/BoxDisplay's banner_path (relative to
@@ -126,7 +155,7 @@ class Submission(Base):
     challenge_id: Mapped[int] = mapped_column(Integer, ForeignKey("challenges.id"), index=True)
     submitted_value: Mapped[str] = mapped_column(String(256))
     is_correct: Mapped[bool] = mapped_column(Boolean)
-    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    submitted_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
 
 class Solve(Base):
@@ -142,7 +171,7 @@ class Solve(Base):
     team_id: Mapped[int] = mapped_column(Integer, ForeignKey("teams.id"), index=True)
     challenge_id: Mapped[int] = mapped_column(Integer, ForeignKey("challenges.id"), index=True)
     submission_id: Mapped[int] = mapped_column(Integer, ForeignKey("submissions.id"))
-    solved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    solved_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
     team: Mapped[Team] = relationship(back_populates="solves")
     challenge: Mapped[Challenge] = relationship(back_populates="solves")
@@ -166,9 +195,9 @@ class TeamInstance(Base):
     # once the orchestrator's Phase-B ports-field patch lands; None until
     # then, UI falls back to entry_host/entry_port only.
     ports: Mapped[list | None] = mapped_column(JSON, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    last_synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    last_synced_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
     team: Mapped[Team] = relationship(back_populates="instances")
 

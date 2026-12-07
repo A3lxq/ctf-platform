@@ -95,18 +95,52 @@ function challengesApp(gameId) {
     countdown(expiresAt) {
       const remaining = Math.max(0, new Date(expiresAt).getTime() - this.now);
       if (remaining <= 0) return 'expired';
-      const m = Math.floor(remaining / 60000);
-      const s = Math.floor((remaining % 60000) / 1000);
-      return `expires in ${m}:${String(s).padStart(2, '0')}`;
+      const totalSeconds = Math.floor(remaining / 1000);
+      const h = Math.floor(totalSeconds / 3600);
+      const m = Math.floor((totalSeconds % 3600) / 60);
+      const s = totalSeconds % 60;
+      return `expires in ${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     },
     countdownLow(expiresAt) {
       const remaining = new Date(expiresAt).getTime() - this.now;
       return remaining > 0 && remaining <= 5 * 60000;
     },
     copyText(text) {
-      navigator.clipboard.writeText(text)
-        .then(() => window.showToast('Copied ' + text, 'success'))
-        .catch(() => window.showToast('Could not copy to clipboard'));
+      // navigator.clipboard requires a secure context (HTTPS/localhost)
+      // -- on a plain-HTTP origin it's simply undefined in most
+      // browsers, so calling .writeText on it throws SYNCHRONOUSLY,
+      // before any Promise exists -- a .catch() alone never runs,
+      // making the failure completely silent. Guard existence first,
+      // wrap in try/catch (not just .catch()), and fall back to the
+      // legacy execCommand('copy') path so this still works on the
+      // live site's own plain-HTTP deployment.
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+          navigator.clipboard.writeText(text)
+            .then(() => window.showToast('Copied ' + text, 'success'))
+            .catch(() => this.legacyCopy(text));
+          return;
+        }
+      } catch (e) {}
+      this.legacyCopy(text);
+    },
+    legacyCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) window.showToast('Copied ' + text, 'success');
+        else window.showToast('Could not copy to clipboard');
+      } catch (e) {
+        window.showToast('Could not copy to clipboard');
+      }
     },
     start(boxId) {
       const intervalId = setInterval(() => {
@@ -161,7 +195,6 @@ function challengesApp(gameId) {
 <div x-data="challengesApp({{ game_id }})">
   <p><a href="/games">&larr; All games</a></p>
   <h1>Challenges</h1>
-  <p><a href="/scoreboards">View the scoreboard</a></p>
   <template x-if="loading">
     <div class="tier-grid">
       <div class="skeleton skeleton-tier"></div>
@@ -233,22 +266,28 @@ function challengesApp(gameId) {
         <template x-if="!starting[selectedGroup.box_id]">
           <div>
             <template x-if="instances[selectedGroup.box_id]">
-              <div>
-                <span class="status-badge" :class="'status-' + instances[selectedGroup.box_id].status" x-text="instances[selectedGroup.box_id].status"></span>
+              <div class="instance-info">
+                <div class="instance-row">
+                  <span class="status-badge" :class="'status-' + instances[selectedGroup.box_id].status" x-text="instances[selectedGroup.box_id].status"></span>
+                  <template x-if="instances[selectedGroup.box_id].status === 'running'">
+                    <span class="instance-addresses">
+                      <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
+                        <span class="instance-address">
+                          <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + p.protocol + ')'"></code>
+                          <button type="button" class="copy-btn" title="Copy address" @click="copyText(instances[selectedGroup.box_id].entry_host + ':' + p.host_port)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                          </button>
+                        </span>
+                      </template>
+                    </span>
+                  </template>
+                </div>
                 <template x-if="instances[selectedGroup.box_id].status === 'running'">
-                  <span>
-                    <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
-                      <span>
-                        <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + p.protocol + ')'"></code>
-                        <button type="button" class="copy-btn" title="Copy address" @click="copyText(instances[selectedGroup.box_id].entry_host + ':' + p.host_port)">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        </button>
-                      </span>
-                    </template>
+                  <div class="instance-row">
                     <span class="countdown" :class="{ 'countdown-low': countdownLow(instances[selectedGroup.box_id].expires_at) }" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
                     <button @click="renew(selectedGroup.box_id)">+30m</button>
                     <button @click="stop(selectedGroup.box_id)">Stop</button>
-                  </span>
+                  </div>
                 </template>
                 <template x-if="instances[selectedGroup.box_id].status !== 'running'">
                   <button @click="start(selectedGroup.box_id)">Retry start</button>
