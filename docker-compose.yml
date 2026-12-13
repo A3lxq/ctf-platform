@@ -66,7 +66,34 @@ services:
       - orchestrator
     restart: unless-stopped
 
+  # Optional TLS termination in front of `platform` -- see
+  # deploy/Caddyfile for what this does and what you must configure
+  # yourself (a real domain's DNS, ports 80/443 reachable). Opt-in via
+  # a Compose profile so a plain `docker compose up` stays HTTP-only
+  # (today's default dev/demo behavior, unchanged) and never attempts
+  # a certificate request it can't satisfy on a machine with no public
+  # domain pointed at it yet. Start it with:
+  #   docker compose --profile tls up -d
+  caddy:
+    image: caddy:2
+    profiles: ["tls"]
+    # Same host-networking reasoning as `orchestrator`/`platform`
+    # above: Caddy needs to reach `platform` at localhost:9200 (no
+    # bridge-network DNS between host-networked services), and it
+    # needs ports 80/443 bound directly on the real host for Let's
+    # Encrypt's HTTP-01 challenge and for players' browsers to reach.
+    network_mode: host
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - platform
+    restart: unless-stopped
+
 volumes:
   orchestrator_data:
   platform_data:
   platform_uploads:
+  caddy_data:
+  caddy_config:

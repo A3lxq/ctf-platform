@@ -1,0 +1,27 @@
+# Optional TLS termination for ctf-platform. The app itself runs fine
+# over plain HTTP for local dev/demo use (see SETUP.md) -- this file is
+# only needed for a real public deployment, and it's the reverse proxy
+# that APP_ENV=production (app/config.py) assumes sits in front of it:
+# with APP_ENV=production the app sends HSTS and marks its session
+# cookie Secure, both of which only make sense once something here is
+# actually terminating HTTPS for it.
+#
+# Caddy gets you automatic HTTPS for free (it requests and renews a
+# real Let's Encrypt certificate itself) -- the only two things you
+# must do yourself:
+#   1. Point this host's public DNS A/AAAA record at this machine.
+#   2. Make sure ports 80 and 443 are reachable from the internet
+#      (firewall + any cloud security group) -- Caddy's ACME HTTP-01
+#      challenge needs port 80 to answer before it can issue the cert.
+#
+# Replace the placeholder domain below with your own, then either:
+#   caddy run --config deploy/Caddyfile
+# or, if you're using the Docker Compose setup (SETUP.md Option A):
+#   docker compose --profile tls up -d
+# (the "tls" profile is opt-in on purpose -- plain `docker compose up`
+# stays HTTP-only, matching today's default, so this never surprises a
+# dev/demo run with a certificate request it can't satisfy).
+
+your-domain.example {
+	reverse_proxy localhost:9200
+}

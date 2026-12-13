@@ -147,10 +147,55 @@ after you log out:
   sudo systemctl daemon-reload
   sudo systemctl enable --now ctf-orchestrator ctf-platform
   ```
-  A real public deployment also wants a reverse proxy (nginx/Caddy)
-  terminating TLS in front of port 9200, and the box instance port
-  range (default 20000-29999) open in your firewall for direct player
-  connections -- both outside the scope of these two unit files.
+  A real public deployment also wants a reverse proxy terminating TLS
+  in front of port 9200 -- see "Security / HTTPS in production" below
+  for the included Caddy config -- and the box instance port range
+  (default 20000-29999) open in your firewall for direct player
+  connections, which stays outside the scope of either the unit files
+  or the reverse proxy.
+
+## 4a. Security / HTTPS in production
+
+By default (both setup paths, out of the box) this app runs exactly
+like every other "try it" deployment above: plain HTTP, no HSTS, a
+session cookie without the `Secure` flag, and `/docs`/`/redoc`/
+`/openapi.json` all publicly browsable. That's fine for local dev/demo
+use, where there's no TLS to require in the first place.
+
+For a real public deployment, set `APP_ENV=production` (Option A:
+in `.env`; Option B: in `.quickstart-secrets`, or your own environment
+if running natively without either script -- **confirm the exact
+variable name against `app/config.py` once it lands**, this doc was
+written slightly ahead of that change landing). With it set, the app:
+
+- Sends `Strict-Transport-Security` on every response.
+- Marks the session cookie `Secure` (in addition to the `HttpOnly` +
+  `SameSite=Lax` it already always sends).
+- Disables `/docs`, `/redoc`, and `/openapi.json` entirely (404) --
+  they stay enabled in dev.
+
+None of that does anything useful without something actually
+terminating HTTPS in front of port 9200 -- that's what
+**`deploy/Caddyfile`** is for. It gets you a real Let's Encrypt
+certificate automatically; you only need to point this host's DNS at
+itself and make sure ports 80/443 are reachable. Run it either
+standalone (`caddy run --config deploy/Caddyfile`) or, if you're on
+the Docker Compose path, as an opt-in Compose profile:
+```bash
+docker compose --profile tls up -d
+```
+(it's opt-in on purpose -- plain `docker compose up` stays HTTP-only,
+so a dev/demo run never attempts a certificate request it can't
+satisfy). Edit `deploy/Caddyfile` first and replace the placeholder
+domain with your own.
+
+**Security headers**: every response (production or dev, these aren't
+gated on `APP_ENV`) now includes a restrictive `Content-Security-Policy`
+(`frame-ancestors 'none'`), `X-Frame-Options: DENY`,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy:
+strict-origin-when-cross-origin`, and a locked-down `Permissions-Policy`
+-- mainly closing off clickjacking (framing this site in another
+page), MIME-sniffing, and unnecessary browser feature access.
 
 ## 5. Running the test suites
 

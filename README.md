@@ -52,7 +52,9 @@ app/
                             build pipeline, no SPA framework
 tests/
 scripts/                 quickstart.sh / start-compose.sh / stop.sh
-deploy/                  systemd unit template for persistent hosting
+deploy/                  systemd unit template + Caddyfile for TLS, both
+                           for persistent/production hosting -- see
+                           SETUP.md's "Security / HTTPS in production"
 ```
 
 ## Why not GZCTF
