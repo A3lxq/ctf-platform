@@ -183,6 +183,17 @@ done
 curl -s -o /dev/null http://127.0.0.1:9100/healthz || { echo "orchestrator did not come up -- check $ORCHESTRATOR_LOG"; exit 1; }
 
 # 6. Start ctf-platform, then wait for it to answer.
+# APP_ENV defaults to "development" here -- this script's own uvicorn
+# process serves plain HTTP directly with no reverse proxy in front of
+# it, so "production" (HSTS + a Secure-flagged session cookie) would
+# silently break login persistence unless you've put your own
+# TLS-terminating proxy (e.g. deploy/Caddyfile) in front of :9200
+# yourself. If you have, export APP_ENV=production (or add it to
+# .quickstart-secrets, which gets sourced above) before rerunning.
+if [[ "${APP_ENV:-development}" == "production" ]]; then
+    echo "    APP_ENV=production -- make sure a TLS-terminating reverse proxy is already in front of :9200,"
+    echo "    or logins will silently fail to persist (Secure cookies are dropped over plain HTTP)."
+fi
 echo "==> Starting ctf-platform on :9200"
 (
     cd "$PLATFORM_ROOT"
@@ -191,7 +202,7 @@ echo "==> Starting ctf-platform on :9200"
     PLATFORM_SESSION_SECRET="$PLATFORM_SESSION_SECRET" \
     PLATFORM_ADMIN_USERNAME="$PLATFORM_ADMIN_USERNAME" \
     PLATFORM_ADMIN_PASSWORD="$PLATFORM_ADMIN_PASSWORD" \
-    APP_ENV="development" \
+    APP_ENV="${APP_ENV:-development}" \
     nohup "$PLATFORM_ROOT/.venv/bin/uvicorn" app.main:app --host 0.0.0.0 --port 9200 \
         > "$PLATFORM_LOG" 2>&1 &
     echo $! >> "$PIDS_FILE"

@@ -18,6 +18,11 @@ real orchestrator-backed instance start/renew/stop, flag verification,
 a live scoreboard, an admin instances dashboard with CSV export,
 game-end teardown, admin custom box upload (no restart needed), and
 admin-editable event/box branding (name, description, banner images).
+Security headers (CSP, X-Frame-Options, etc.) ship on every response
+regardless of how you run it; HSTS, a `Secure`-flagged session cookie,
+and disabling the auto-generated API docs are gated behind
+`APP_ENV=production` for a real public deployment -- see SETUP.md's
+"Security / HTTPS in production" section.
 
 ## Setting this up
 

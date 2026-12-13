@@ -163,10 +163,15 @@ session cookie without the `Secure` flag, and `/docs`/`/redoc`/
 use, where there's no TLS to require in the first place.
 
 For a real public deployment, set `APP_ENV=production` (Option A:
-in `.env`; Option B: in `.quickstart-secrets`, or your own environment
-if running natively without either script -- **confirm the exact
-variable name against `app/config.py` once it lands**, this doc was
-written slightly ahead of that change landing). With it set, the app:
+in `.env`; Option B: `quickstart.sh` defaults to `development` for its
+own plain-HTTP startup, but reads an already-exported `APP_ENV` or one
+set in `.quickstart-secrets` first, so either works -- or your own
+environment if running natively without either script). **Don't set
+this until a TLS-terminating reverse proxy is actually in front of
+:9200** (see the Caddy setup just below) -- otherwise the session
+cookie gets marked `Secure` with no HTTPS underneath it, and browsers
+silently refuse to store/resend it, so logins 200 but never persist.
+With `APP_ENV=production` set, the app:
 
 - Sends `Strict-Transport-Security` on every response.
 - Marks the session cookie `Secure` (in addition to the `HttpOnly` +
