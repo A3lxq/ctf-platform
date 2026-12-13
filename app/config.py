@@ -11,6 +11,13 @@ ORCHESTRATOR_AUTH_TOKEN = os.environ.get("PLATFORM_ORCHESTRATOR_AUTH_TOKEN")  # 
 SESSION_SECRET = os.environ.get("PLATFORM_SESSION_SECRET", "dev-only-insecure-secret-change-me")
 SESSION_COOKIE_NAME = "ctf_platform_session"
 
+# "development" or "production" -- gates every HTTPS-only behavior below
+# (HSTS, the Secure cookie flag, and disabling the auto-generated API
+# docs). Defaults to "production" so the safe behavior is what you get
+# if you forget to set this, not the other way around -- local dev must
+# explicitly opt out by setting APP_ENV=development.
+APP_ENV = os.environ.get("APP_ENV", "production")
+
 # First admin account, bootstrapped at startup if the Admin table is
 # empty -- no public admin-registration endpoint exists anywhere.
 ADMIN_BOOTSTRAP_USERNAME = os.environ.get("PLATFORM_ADMIN_USERNAME")

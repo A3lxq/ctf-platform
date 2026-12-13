@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config, reconciliation, security
@@ -43,8 +44,36 @@ async def lifespan(app: FastAPI):
     reconciliation_task.cancel()
 
 
-app = FastAPI(title="ctf-platform", lifespan=lifespan)
-app.add_middleware(SessionMiddleware, secret_key=config.SESSION_SECRET, session_cookie=config.SESSION_COOKIE_NAME)
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Response headers that cost nothing to send and close off the
+    Burp-flagged clickjacking/MIME-sniffing/referrer-leak findings --
+    applied to every response (including errors and /static) since
+    this wraps the whole app, not a per-route dependency."""
+
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        if config.APP_ENV == "production":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        return response
+
+
+# In production the auto-generated API docs hand out a full endpoint/
+# schema map (including admin routes) for free; disabled there, left on
+# in development where that's a convenience, not a leak.
+_docs_kwargs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if config.APP_ENV == "production" else {}
+app = FastAPI(title="ctf-platform", lifespan=lifespan, **_docs_kwargs)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=config.SESSION_SECRET,
+    session_cookie=config.SESSION_COOKIE_NAME,
+    https_only=(config.APP_ENV == "production"),
+)
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(player.router)

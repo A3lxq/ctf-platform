@@ -101,6 +101,7 @@ echo "==> Starting ctf-platform on :9200"
     PLATFORM_SESSION_SECRET="$PLATFORM_SESSION_SECRET" \
     PLATFORM_ADMIN_USERNAME="$PLATFORM_ADMIN_USERNAME" \
     PLATFORM_ADMIN_PASSWORD="$PLATFORM_ADMIN_PASSWORD" \
+    APP_ENV="development" \
     nohup "$PLATFORM_ROOT/.venv/bin/uvicorn" app.main:app --host 0.0.0.0 --port 9200 \
         > "$PLATFORM_LOG" 2>&1 &
     echo $! >> "$PIDS_FILE"
