@@ -6,6 +6,13 @@
 # credentials. Companion to ./scripts/stop.sh, and to
 # ./scripts/start-compose.sh for the Docker alternative -- see SETUP.md
 # for the trade-offs between the two.
+#
+# Also asks (once, then persisted in .quickstart-secrets like
+# everything else here) which RuntimeBackend new box instances use:
+# Docker (default -- simplest, single host) or Kubernetes (needs an
+# existing cluster + kubeconfig access). Pass --backend=docker|kubernetes
+# (and, for Kubernetes, --k8s-context=NAME / --k8s-pod-cidr=CIDR) to
+# skip the prompt for a non-interactive/automated install.
 set -euo pipefail
 
 PLATFORM_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,6 +21,26 @@ SECRETS_FILE="$PLATFORM_ROOT/.quickstart-secrets"
 PIDS_FILE="$PLATFORM_ROOT/.quickstart.pids"
 ORCHESTRATOR_LOG="$PLATFORM_ROOT/.quickstart-orchestrator.log"
 PLATFORM_LOG="$PLATFORM_ROOT/.quickstart-platform.log"
+
+BACKEND_ARG=""
+K8S_CONTEXT_ARG=""
+K8S_POD_CIDR_ARG=""
+for arg in "$@"; do
+    case "$arg" in
+        --backend=*) BACKEND_ARG="${arg#*=}" ;;
+        --k8s-context=*) K8S_CONTEXT_ARG="${arg#*=}" ;;
+        --k8s-pod-cidr=*) K8S_POD_CIDR_ARG="${arg#*=}" ;;
+        *)
+            echo "Unknown option: $arg" >&2
+            echo "Usage: $0 [--backend=docker|kubernetes] [--k8s-context=NAME] [--k8s-pod-cidr=CIDR]" >&2
+            exit 1
+            ;;
+    esac
+done
+if [[ -n "$BACKEND_ARG" && "$BACKEND_ARG" != "docker" && "$BACKEND_ARG" != "kubernetes" ]]; then
+    echo "Invalid --backend value '$BACKEND_ARG' (must be docker or kubernetes)" >&2
+    exit 1
+fi
 
 echo "==> ctf-platform quickstart"
 
@@ -76,12 +103,75 @@ fi
 # shellcheck disable=SC1090
 source "$SECRETS_FILE"
 
+# 4b. Choose which backend new box instances deploy to. Asked once and
+# persisted in $SECRETS_FILE alongside everything else above; skipped
+# on reruns unless --backend=... overrides the stored choice. Appends
+# rather than regenerating the file so an existing install's admin
+# credentials are never disturbed by picking/changing this.
+if [[ -z "${ORCHESTRATOR_DEFAULT_BACKEND:-}" || -n "$BACKEND_ARG" ]]; then
+    if [[ -n "$BACKEND_ARG" ]]; then
+        CHOSEN_BACKEND="$BACKEND_ARG"
+    else
+        echo
+        echo "Which backend should box instances deploy to?"
+        echo "  1) Docker      (default -- simplest, works on a single host)"
+        echo "  2) Kubernetes  (needs an existing cluster + kubeconfig access)"
+        read -r -p "Choice [1]: " backend_choice
+        case "${backend_choice:-1}" in
+            1|"") CHOSEN_BACKEND="docker" ;;
+            2) CHOSEN_BACKEND="kubernetes" ;;
+            *) echo "Unrecognized choice '$backend_choice' -- defaulting to Docker." >&2; CHOSEN_BACKEND="docker" ;;
+        esac
+    fi
+
+    CHOSEN_K8S_CONTEXT=""
+    CHOSEN_K8S_POD_CIDR=""
+    if [[ "$CHOSEN_BACKEND" == "kubernetes" ]]; then
+        if [[ -n "$K8S_CONTEXT_ARG" ]]; then
+            CHOSEN_K8S_CONTEXT="$K8S_CONTEXT_ARG"
+        else
+            CURRENT_CTX="$(kubectl config current-context 2>/dev/null || true)"
+            read -r -p "Kubeconfig context${CURRENT_CTX:+ [$CURRENT_CTX]}: " ctx_input
+            CHOSEN_K8S_CONTEXT="${ctx_input:-$CURRENT_CTX}"
+            if [[ -z "$CHOSEN_K8S_CONTEXT" ]]; then
+                echo "No kubeconfig context given and none could be auto-detected -- aborting." >&2
+                exit 1
+            fi
+        fi
+        if [[ -n "$K8S_POD_CIDR_ARG" ]]; then
+            CHOSEN_K8S_POD_CIDR="$K8S_POD_CIDR_ARG"
+        else
+            echo "Pod CIDR is cluster-specific and required -- the orchestrator refuses to"
+            echo "start the Kubernetes backend without it (see orchestrator/config.py's"
+            echo "K8S_POD_CIDR for why). Check your CNI's config if unsure."
+            read -r -p "Cluster pod CIDR (e.g. 10.244.0.0/16): " CHOSEN_K8S_POD_CIDR
+            if [[ -z "$CHOSEN_K8S_POD_CIDR" ]]; then
+                echo "Pod CIDR is required for the Kubernetes backend -- aborting." >&2
+                exit 1
+            fi
+        fi
+    fi
+
+    sed -i '/^ORCHESTRATOR_DEFAULT_BACKEND=/d; /^ORCHESTRATOR_K8S_CONTEXT=/d; /^ORCHESTRATOR_K8S_POD_CIDR=/d' "$SECRETS_FILE"
+    {
+        echo "ORCHESTRATOR_DEFAULT_BACKEND=$CHOSEN_BACKEND"
+        [[ -n "$CHOSEN_K8S_CONTEXT" ]] && echo "ORCHESTRATOR_K8S_CONTEXT=$CHOSEN_K8S_CONTEXT"
+        [[ -n "$CHOSEN_K8S_POD_CIDR" ]] && echo "ORCHESTRATOR_K8S_POD_CIDR=$CHOSEN_K8S_POD_CIDR"
+    } >> "$SECRETS_FILE"
+    # shellcheck disable=SC1090
+    source "$SECRETS_FILE"
+fi
+echo "==> Backend: $ORCHESTRATOR_DEFAULT_BACKEND${ORCHESTRATOR_K8S_CONTEXT:+ (kubeconfig context: $ORCHESTRATOR_K8S_CONTEXT)}"
+
 # 5. Start the orchestrator, then wait for it to answer.
 echo "==> Starting ctf-orchestrator on :9100"
 (
     cd "$ORCHESTRATOR_ROOT"
     ORCHESTRATOR_PUBLIC_ADDRESS="$PUBLIC_ADDRESS" \
     ORCHESTRATOR_AUTH_TOKEN="$ORCHESTRATOR_AUTH_TOKEN" \
+    ORCHESTRATOR_DEFAULT_BACKEND="$ORCHESTRATOR_DEFAULT_BACKEND" \
+    ORCHESTRATOR_K8S_CONTEXT="${ORCHESTRATOR_K8S_CONTEXT:-}" \
+    ORCHESTRATOR_K8S_POD_CIDR="${ORCHESTRATOR_K8S_POD_CIDR:-}" \
     nohup "$ORCHESTRATOR_ROOT/.venv/bin/uvicorn" orchestrator.main:app --host 0.0.0.0 --port 9100 \
         > "$ORCHESTRATOR_LOG" 2>&1 &
     echo $! > "$PIDS_FILE"
@@ -138,6 +228,7 @@ echo "================================================================"
 echo " ctf-platform is up: http://${PUBLIC_ADDRESS}:9200"
 echo " Admin login: ${PLATFORM_ADMIN_USERNAME} / ${PLATFORM_ADMIN_PASSWORD}"
 echo " (credentials saved in $SECRETS_FILE, reused on every rerun)"
+echo " Box backend: ${ORCHESTRATOR_DEFAULT_BACKEND}${ORCHESTRATOR_K8S_CONTEXT:+ (context: $ORCHESTRATOR_K8S_CONTEXT)}"
 echo " Stop everything with: ./scripts/stop.sh"
 echo " Reset everything (wipe both databases and restart): ./scripts/reset.sh"
 echo "================================================================"
