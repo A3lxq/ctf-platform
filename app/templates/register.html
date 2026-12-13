@@ -4,7 +4,7 @@
 <h1>Register your team</h1>
 <p>Anyone can register and play. Pick a team name (solo play is fine --
 a "team" can be one person).</p>
-<form id="register-form" x-data="{ error: '' }" @submit.prevent="
+<form id="register-form" method="POST" action="/api/auth/register" x-data="{ error: '' }" @submit.prevent="
   fetch('/api/auth/register', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -21,9 +21,9 @@ a "team" can be one person).</p>
     error = body.detail || 'registration failed';
   })
 ">
-  <label>Team name <input x-ref="name" name="name" required maxlength="64"></label>
-  <label>Password <input x-ref="password" type="password" name="password" required minlength="8"></label>
-  <label>Confirm password <input x-ref="confirm_password" type="password" name="confirm_password" required minlength="8"></label>
+  <label>Team name <input x-ref="name" name="name" required maxlength="64" autocomplete="username"></label>
+  <label>Password <input x-ref="password" type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+  <label>Confirm password <input x-ref="confirm_password" type="password" name="confirm_password" required minlength="8" autocomplete="new-password"></label>
   <!-- Honeypot: hidden from real users via CSS, left empty. Any bot's
        generic form-filler is the one thing expected to populate it. -->
   <div class="hp-field"><label>Website <input x-ref="website" name="website" autocomplete="off" tabindex="-1"></label></div>

@@ -2,7 +2,7 @@
 {% block title %}Log in{% endblock %}
 {% block content %}
 <h1>Team log in</h1>
-<form x-data="{ error: '' }" @submit.prevent="
+<form method="POST" action="/api/auth/team/login" x-data="{ error: '' }" @submit.prevent="
   fetch('/api/auth/team/login', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
@@ -13,8 +13,8 @@
     error = body.detail || 'login failed';
   })
 ">
-  <label>Team name <input x-ref="name" name="name" required></label>
-  <label>Password <input x-ref="password" type="password" name="password" required></label>
+  <label>Team name <input x-ref="name" name="name" required autocomplete="username"></label>
+  <label>Password <input x-ref="password" type="password" name="password" required autocomplete="current-password"></label>
   <button type="submit">Log in</button>
   <p x-show="error" x-text="error" class="error"></p>
 </form>
