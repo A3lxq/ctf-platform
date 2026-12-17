@@ -241,6 +241,157 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "domainzero-god-pipeline", "Pipeline", "god",
         ((8080, "http"), (22, "ssh")), 10,
     ),
+
+    # --- Palimpsest Retail: an e-commerce platform's own codebase, one
+    # tier climbing straight through its real commit history (MVP ->
+    # relaunch -> storefront refresh -> marketplace pivot -> integrations
+    # push -> platform rewrite -> identity overhaul -> production) --
+    # every box a real Flask app with a genuinely different bug class,
+    # not a reskin of the same vulnerability.
+    "palimpsest-noob-mvp": BoxCatalogEntry(
+        "palimpsest-noob-mvp", "MVP", "noob",
+        ((5000, "http"), (22, "ssh")), 10,
+    ),
+    "palimpsest-beginner-relaunch": BoxCatalogEntry(
+        "palimpsest-beginner-relaunch", "Relaunch", "beginner",
+        ((5000, "http"), (22, "ssh")), 10,
+    ),
+    "palimpsest-intermediate-storefrontrefresh": BoxCatalogEntry(
+        "palimpsest-intermediate-storefrontrefresh", "Storefront Refresh", "intermediate",
+        ((5000, "http"), (22, "ssh")), 10,
+    ),
+    # Palimpsest's veteran tier: a real nginx front door (8080) doing a
+    # genuine CL.TE request-smuggling desync, redesigned around nginx's
+    # own keepalive connection pooling (the classic response-queue-
+    # poisoning win condition doesn't apply to it), plus JWT alg:none
+    # forgery and a real race condition via concurrent threads. 5000 is
+    # the backend app port, also directly reachable for the non-
+    # smuggling flags.
+    "palimpsest-veteran-identityoverhaul": BoxCatalogEntry(
+        "palimpsest-veteran-identityoverhaul", "Identity Overhaul", "veteran",
+        ((8080, "http"), (5000, "http"), (22, "ssh")), 10,
+    ),
+    "palimpsest-master-marketplacepivot": BoxCatalogEntry(
+        "palimpsest-master-marketplacepivot", "Marketplace Pivot", "master",
+        ((5000, "http"), (22, "ssh")), 10,
+    ),
+    "palimpsest-expert-integrationspush": BoxCatalogEntry(
+        "palimpsest-expert-integrationspush", "Integrations Push", "expert",
+        ((5000, "http"), (22, "ssh")), 10,
+    ),
+    "palimpsest-legendary-platformrewrite": BoxCatalogEntry(
+        "palimpsest-legendary-platformrewrite", "Platform Rewrite", "legendary",
+        ((5000, "http"), (22, "ssh")), 10,
+    ),
+    # Palimpsest's capstone: the cumulative "production" box, folding
+    # every prior category from all three new games into flags 1-2 plus
+    # new GraphQL/cache-poisoning/NoSQL-injection/API-mass-assignment
+    # and prompt-injection-against-a-self-contained-rule-based-assistant
+    # content. Same nginx(8080)/backend(5000) split as veteran above.
+    "palimpsest-god-production": BoxCatalogEntry(
+        "palimpsest-god-production", "Production", "god",
+        ((8080, "http"), (5000, "http"), (22, "ssh")), 10,
+    ),
+
+    # --- Fathomline: a maritime/shipping operator's own network and
+    # protocol stack -- each tier a real, different non-HTTP protocol
+    # (FTP, SNMP, SMB, DNS, Redis, SIP/MQTT/RTP, pure pcap forensics,
+    # Modbus), deliberately not another web-app ladder.
+    "fathomline-noob-chartserver": BoxCatalogEntry(
+        "fathomline-noob-chartserver", "Chart Server", "noob",
+        ((21, "ftp"), (22, "ssh")), 10,
+    ),
+    "fathomline-beginner-switchyard": BoxCatalogEntry(
+        "fathomline-beginner-switchyard", "Switchyard", "beginner",
+        ((161, "snmp"), (22, "ssh")), 10,
+    ),
+    "fathomline-intermediate-crewshare": BoxCatalogEntry(
+        "fathomline-intermediate-crewshare", "Crew Share", "intermediate",
+        ((445, "smb"), (139, "smb"), (22, "ssh")), 10,
+    ),
+    # Veteran tier: pure pcap forensics, no live target at all -- a real
+    # Scapy-generated deterministic capture requiring genuine
+    # tshark-based extraction/reassembly across 10 distinct techniques.
+    # Served over plain HTTP (the capture download), no SSH foothold.
+    "fathomline-veteran-incidentcapture": BoxCatalogEntry(
+        "fathomline-veteran-incidentcapture", "Incident Capture", "veteran",
+        ((5000, "http"),), 10,
+    ),
+    # Master tier: a real on-prem DNS (bind9) + SMB (Samba) box, an
+    # LLMNR/NBT-NS forced-auth coercion (a "File-Check Validator"
+    # service) relayed into an NTLM-relay RCE via ntlmrelayx.
+    "fathomline-master-shorerelay": BoxCatalogEntry(
+        "fathomline-master-shorerelay", "Shore Relay", "master",
+        ((53, "dns"), (445, "smb"), (139, "smb"), (22, "ssh")), 10,
+    ),
+    "fathomline-expert-telemetrycache": BoxCatalogEntry(
+        "fathomline-expert-telemetrycache", "Telemetry Cache", "expert",
+        ((6379, "redis"), (22, "ssh")), 10,
+    ),
+    # Legendary tier: real Asterisk chan_sip + no-ACL mosquitto MQTT,
+    # genuine DTMF-over-RTP (RFC4733/2833). RTP media for the one
+    # concurrent call lives in a narrow fixed UDP range (10000-10020),
+    # not individually labeled here (same treatment as any wide
+    # ephemeral-style range) -- see fathomline-legendary-shiptoshore.yaml.
+    "fathomline-legendary-shiptoshore": BoxCatalogEntry(
+        "fathomline-legendary-shiptoshore", "Ship to Shore", "legendary",
+        ((5060, "sip"), (1883, "mqtt"), (22, "ssh")), 10,
+    ),
+    # God capstone of Fathomline: real unauthenticated Modbus TCP
+    # FC01/03/04/05/06/0x11 exploitation plus HMI command injection
+    # (shell=True) on the supporting web panel. No SSH -- privesc is
+    # entirely through the HMI app's own vulnerability.
+    "fathomline-god-engineroom": BoxCatalogEntry(
+        "fathomline-god-engineroom", "Engine Room", "god",
+        ((502, "modbus"), (8080, "http")), 10,
+    ),
+
+    # --- Ironveil Systems: a cryptography/reverse-engineering vendor's
+    # own product line -- every tier a real compiled daemon speaking a
+    # custom binary protocol over its own raw TCP port, attacked with a
+    # genuine crypto or memory-safety primitive (not a web bug), plus
+    # an SSH foothold for privesc once the daemon's own flags are won.
+    "ironveil-noob-fieldlink": BoxCatalogEntry(
+        "ironveil-noob-fieldlink", "Fieldlink", "noob",
+        ((7421, "tcp"), (22, "ssh")), 10,
+    ),
+    "ironveil-beginner-vaulttoken": BoxCatalogEntry(
+        "ironveil-beginner-vaulttoken", "Vault Token", "beginner",
+        ((7422, "tcp"), (22, "ssh")), 10,
+    ),
+    "ironveil-intermediate-keycycle": BoxCatalogEntry(
+        "ironveil-intermediate-keycycle", "Key Cycle", "intermediate",
+        ((7423, "tcp"), (22, "ssh")), 10,
+    ),
+    # Veteran tier: a real timing-attack HMAC-compare forgery against a
+    # compiled daemon with a deliberate (and honestly disclosed)
+    # dramatized per-byte delay, to make the timing side-channel
+    # reliably measurable over a real network round-trip.
+    "ironveil-veteran-sentinel": BoxCatalogEntry(
+        "ironveil-veteran-sentinel", "Sentinel", "veteran",
+        ((7444, "tcp"), (22, "ssh")), 10,
+    ),
+    "ironveil-master-beacon": BoxCatalogEntry(
+        "ironveil-master-beacon", "Beacon", "master",
+        ((7424, "tcp"), (22, "ssh")), 10,
+    ),
+    # Expert tier: a real CBC padding oracle against a compiled daemon.
+    "ironveil-expert-securemail": BoxCatalogEntry(
+        "ironveil-expert-securemail", "Securemail", "expert",
+        ((7435, "tcp"), (22, "ssh")), 10,
+    ),
+    # Legendary tier: a genuine Hastad broadcast RSA attack (e=3, CRT +
+    # integer cube root).
+    "ironveil-legendary-broadcast": BoxCatalogEntry(
+        "ironveil-legendary-broadcast", "Broadcast", "legendary",
+        ((7443, "tcp"), (22, "ssh")), 10,
+    ),
+    # God capstone of Ironveil Systems: a real SHA-256 length-extension
+    # attack chained into a genuine ret2win stack buffer overflow RCE.
+    "ironveil-god-core": BoxCatalogEntry(
+        "ironveil-god-core", "Core", "god",
+        ((8900, "tcp"), (22, "ssh")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
