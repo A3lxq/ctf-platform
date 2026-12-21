@@ -46,8 +46,14 @@ curl -s -o /dev/null http://127.0.0.1:9200/ || { echo "ctf-platform did not come
 
 echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
 docker compose exec -T platform python3 scripts/seed_new_games.py
+echo "==> Seeding Palimpsest Retail / Fathomline / Ironveil Systems games"
+docker compose exec -T platform python3 scripts/seed_new_games2.py
+echo "==> Seeding Crateline / Farwatch games (checkpoint -- only their built boxes so far)"
+docker compose exec -T platform python3 scripts/seed_new_games3.py
 echo "==> Filling in The Halcyon Protocol's missing challenges"
 docker compose exec -T platform python3 scripts/seed_halcyon_gaps.py
+echo "==> Seeding Bonus Crossovers (the two standalone bonus boxes, in their own game)"
+docker compose exec -T platform python3 scripts/split_bonus_game.py
 echo "==> Setting grey-box starting-credential descriptions"
 docker compose exec -T platform python3 scripts/seed_greybox_descriptions.py
 

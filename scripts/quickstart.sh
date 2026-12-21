@@ -224,6 +224,12 @@ curl -s -o /dev/null http://127.0.0.1:9200/ || { echo "ctf-platform did not come
 echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_new_games.py)"
+echo "==> Seeding Palimpsest Retail / Fathomline / Ironveil Systems games"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games2.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_new_games2.py)"
+echo "==> Seeding Crateline / Farwatch games (checkpoint -- only their built boxes so far)"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games3.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_new_games3.py)"
 echo "==> Filling in The Halcyon Protocol's missing challenges"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_halcyon_gaps.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_halcyon_gaps.py)"
