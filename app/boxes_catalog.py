@@ -392,6 +392,23 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "ironveil-god-core", "Core", "god",
         ((8900, "tcp"), (22, "ssh")), 10,
     ),
+
+    # Crateline: software supply-chain/SCA security, a new 8-tier game.
+    # Only its noob box is built so far -- the rest of the game's build
+    # is paused; this entry is a checkpoint for live-testing, not a
+    # finished game.
+    "crateline-noob-confusion": BoxCatalogEntry(
+        "crateline-noob-confusion", "Confusion", "noob",
+        ((8000, "http"), (22, "ssh")), 10,
+    ),
+
+    # Farwatch: the one genuinely defensive (Blue Team/SOC) game on the
+    # platform. Only its noob box is built so far -- same paused-build
+    # checkpoint as Crateline above.
+    "farwatch-noob-scanalert": BoxCatalogEntry(
+        "farwatch-noob-scanalert", "Scan Alert", "noob",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
