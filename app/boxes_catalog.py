@@ -413,6 +413,49 @@ BOXES: dict[str, BoxCatalogEntry] = {
         ((8900, "tcp"), (22, "ssh")), 10,
     ),
 
+    # Pocketglass: mobile application security, a new 8-tier game. No
+    # emulator anywhere -- every box is a real APK (built with the
+    # actual Android SDK toolchain, no Gradle) served alongside a real
+    # Flask backend; every flag comes from genuine static analysis
+    # (apktool/jadx/objdump) against the served APK plus live calls to
+    # the backend it's paired with.
+    "pocketglass-noob-firstboot": BoxCatalogEntry(
+        "pocketglass-noob-firstboot", "First Boot", "noob",
+        ((5000, "http"),), 10,
+    ),
+    "pocketglass-beginner-sharedprefs": BoxCatalogEntry(
+        "pocketglass-beginner-sharedprefs", "Shared Prefs", "beginner",
+        ((5000, "http"),), 10,
+    ),
+    "pocketglass-intermediate-idorapi": BoxCatalogEntry(
+        "pocketglass-intermediate-idorapi", "IDOR API", "intermediate",
+        ((5000, "http"),), 10,
+    ),
+    "pocketglass-veteran-deeplink": BoxCatalogEntry(
+        "pocketglass-veteran-deeplink", "Deep Link", "veteran",
+        ((5000, "http"),), 10,
+    ),
+    "pocketglass-master-pinbreak": BoxCatalogEntry(
+        "pocketglass-master-pinbreak", "Pin Break", "master",
+        ((5000, "http"),), 10,
+    ),
+    "pocketglass-expert-nativelib": BoxCatalogEntry(
+        "pocketglass-expert-nativelib", "Native Lib", "expert",
+        ((5000, "http"),), 10,
+    ),
+    "pocketglass-legendary-walletflow": BoxCatalogEntry(
+        "pocketglass-legendary-walletflow", "Wallet Flow", "legendary",
+        ((5000, "http"),), 10,
+    ),
+    # God capstone of Pocketglass: deep-link WebView JS-bridge file
+    # read leaks an internal reporting-service URL/key, pivoted through
+    # that service's own SSRF past network segmentation into a full
+    # admin account-takeover root flag.
+    "pocketglass-god-rootchain": BoxCatalogEntry(
+        "pocketglass-god-rootchain", "Root Chain", "god",
+        ((5000, "http"),), 10,
+    ),
+
     # Crateline: software supply-chain/SCA security, a new 8-tier game.
     # Only its noob box is built so far -- the rest of the game's build
     # is paused; this entry is a checkpoint for live-testing, not a
