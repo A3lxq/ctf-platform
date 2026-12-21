@@ -76,6 +76,26 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "bonus-apex-cyber-defense", "Apex Cyber Defense", "bonus",
         ((80, "http"), (21, "ftp"), (2222, "ssh")), 4,
     ),
+    # Added 2026-12 as part of the next-7-games initiative's bonus pair
+    # (see NEXT-7-GAMES-PLAN.md) -- a classic PHP upload-to-webshell RCE
+    # chain (GreenLeaf Florist), 10 real flags. Single front-door host,
+    # HTTP only -- the whole chain is reached and escalated through the
+    # web app itself, no separate SSH foothold.
+    "bonus-phpshell-gateway": BoxCatalogEntry(
+        "bonus-phpshell-gateway", "PHPShell Gateway", "bonus",
+        ((80, "http"),), 10,
+    ),
+    # The platform's one VM-only box -- no orchestrator-hosted instance
+    # exists for it at all (see orchestrator BoxSpec.vm_only). Design
+    # complete but NOT yet verified against a real build as of
+    # 2026-12-21 (blocked by a build-host disk-space constraint -- see
+    # that repo's own README "Known status" section). Do not surface
+    # this in any live game's catalog until that's resolved and a real
+    # live-exploitation pass has confirmed all 10 flags.
+    "bonus-winlogin-bypass": BoxCatalogEntry(
+        "bonus-winlogin-bypass", "Windows Login Bypass", "bonus",
+        (), 10,
+    ),
     # First box of "Domain Zero Directory" -- a new 8-tier game (separate
     # from the Halcyon Protocol ladder above), a classic on-prem
     # corporate red-team engagement against the fictional "Meridian
