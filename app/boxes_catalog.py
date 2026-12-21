@@ -457,11 +457,38 @@ BOXES: dict[str, BoxCatalogEntry] = {
     ),
 
     # Crateline: software supply-chain/SCA security, a new 8-tier game.
-    # Only its noob box is built so far -- the rest of the game's build
-    # is paused; this entry is a checkpoint for live-testing, not a
-    # finished game.
+    # Crateline: software supply-chain / SCA security, all 8 tiers now
+    # built, live-tested via genuine exploitation, and verified.
     "crateline-noob-confusion": BoxCatalogEntry(
         "crateline-noob-confusion", "Confusion", "noob",
+        ((8000, "http"), (22, "ssh")), 10,
+    ),
+    "crateline-beginner-lockbypass": BoxCatalogEntry(
+        "crateline-beginner-lockbypass", "Lockbypass", "beginner",
+        ((8000, "http"), (22, "ssh")), 10,
+    ),
+    "crateline-intermediate-typosquat": BoxCatalogEntry(
+        "crateline-intermediate-typosquat", "Typosquat", "intermediate",
+        ((8000, "http"), (22, "ssh")), 10,
+    ),
+    "crateline-veteran-pipelineinject": BoxCatalogEntry(
+        "crateline-veteran-pipelineinject", "Pipelineinject", "veteran",
+        ((8000, "http"), (22, "ssh")), 10,
+    ),
+    "crateline-master-sbomgap": BoxCatalogEntry(
+        "crateline-master-sbomgap", "Sbomgap", "master",
+        ((8000, "http"), (22, "ssh")), 10,
+    ),
+    "crateline-expert-cachepoison": BoxCatalogEntry(
+        "crateline-expert-cachepoison", "Cachepoison", "expert",
+        ((8000, "http"), (22, "ssh")), 10,
+    ),
+    "crateline-legendary-signforge": BoxCatalogEntry(
+        "crateline-legendary-signforge", "Signforge", "legendary",
+        ((8000, "http"), (22, "ssh")), 10,
+    ),
+    "crateline-god-fullpipeline": BoxCatalogEntry(
+        "crateline-god-fullpipeline", "Fullpipeline", "god",
         ((8000, "http"), (22, "ssh")), 10,
     ),
 
@@ -471,6 +498,67 @@ BOXES: dict[str, BoxCatalogEntry] = {
     "farwatch-noob-scanalert": BoxCatalogEntry(
         "farwatch-noob-scanalert", "Scan Alert", "noob",
         ((5000, "http"),), 10,
+    ),
+    "farwatch-beginner-sqlialert": BoxCatalogEntry(
+        "farwatch-beginner-sqlialert", "SQLi Alert", "beginner",
+        ((5000, "http"),), 10,
+    ),
+    "farwatch-intermediate-sprayalert": BoxCatalogEntry(
+        "farwatch-intermediate-sprayalert", "Spray Alert", "intermediate",
+        ((5000, "http"),), 10,
+    ),
+    "farwatch-veteran-tunnelwatch": BoxCatalogEntry(
+        "farwatch-veteran-tunnelwatch", "Tunnel Watch", "veteran",
+        ((5000, "http"),), 10,
+    ),
+    "farwatch-master-ruletune": BoxCatalogEntry(
+        "farwatch-master-ruletune", "Rule Tune", "master",
+        ((5000, "http"),), 10,
+    ),
+    "farwatch-expert-lateralwatch": BoxCatalogEntry(
+        "farwatch-expert-lateralwatch", "Lateral Watch", "expert",
+        ((5000, "http"),), 10,
+    ),
+    "farwatch-legendary-alertqueue": BoxCatalogEntry(
+        "farwatch-legendary-alertqueue", "Alert Queue", "legendary",
+        ((5000, "http"),), 10,
+    ),
+
+    # Ledgerfall: blockchain/smart-contract security. Each box runs its
+    # own local Anvil (Foundry) devnet (8545) plus a flagd HTTP service
+    # (8547) that deploys a fresh vulnerable contract per instance and
+    # serves flags gated on live on-chain state.
+    "ledgerfall-noob-txorigin": BoxCatalogEntry(
+        "ledgerfall-noob-txorigin", "CustodyGate", "noob",
+        ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
+    ),
+    "ledgerfall-beginner-overflow": BoxCatalogEntry(
+        "ledgerfall-beginner-overflow", "LoyaltyPoints", "beginner",
+        ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
+    ),
+    "ledgerfall-intermediate-reentrancy": BoxCatalogEntry(
+        "ledgerfall-intermediate-reentrancy", "ReentrantVault", "intermediate",
+        ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
+    ),
+    "ledgerfall-veteran-delegateslot": BoxCatalogEntry(
+        "ledgerfall-veteran-delegateslot", "VaultProxy", "veteran",
+        ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
+    ),
+    "ledgerfall-master-accesscontrol": BoxCatalogEntry(
+        "ledgerfall-master-accesscontrol", "ConfigVault", "master",
+        ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
+    ),
+    "ledgerfall-expert-oraclemanip": BoxCatalogEntry(
+        "ledgerfall-expert-oraclemanip", "LendingVault", "expert",
+        ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
+    ),
+    "ledgerfall-legendary-sigreplay": BoxCatalogEntry(
+        "ledgerfall-legendary-sigreplay", "PointsBank", "legendary",
+        ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
+    ),
+    "ledgerfall-god-vaultdrain": BoxCatalogEntry(
+        "ledgerfall-god-vaultdrain", "GodVault", "god",
+        ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
     ),
 }
 
