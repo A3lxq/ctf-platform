@@ -630,6 +630,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "coreburn-veteran-infoleak", "Info Leak", "veteran",
         ((7604, "tcp"), (7704, "http")), 10,
     ),
+    "coreburn-master-heapshift": BoxCatalogEntry(
+        "coreburn-master-heapshift", "Heap Shift", "master",
+        ((7605, "tcp"), (7705, "http")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
