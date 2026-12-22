@@ -40,6 +40,7 @@ COREBURN_BOXES = {
     "coreburn-intermediate-formatleak": ("intermediate", COREBURN_TITLES),
     "coreburn-veteran-infoleak": ("veteran", COREBURN_TITLES),
     "coreburn-master-heapshift": ("master", COREBURN_TITLES),
+    "coreburn-expert-useafterfree": ("expert", COREBURN_TITLES),
 }
 
 if __name__ == "__main__":

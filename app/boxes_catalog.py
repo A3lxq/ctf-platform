@@ -634,6 +634,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "coreburn-master-heapshift", "Heap Shift", "master",
         ((7605, "tcp"), (7705, "http")), 10,
     ),
+    "coreburn-expert-useafterfree": BoxCatalogEntry(
+        "coreburn-expert-useafterfree", "Use After Free", "expert",
+        ((7606, "tcp"), (7706, "http")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
