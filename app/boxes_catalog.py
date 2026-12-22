@@ -610,6 +610,14 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "ridgeline-god-enginestart", "Engine Start", "god",
         ((22, "ssh"),), 10,
     ),
+    # Coreburn (Fenwick Systems pwn ladder): real compiled network
+    # services with mitigations toggled on tier by tier. Second
+    # exposed port is the read-only HTTP download of the challenge
+    # binary itself, not a management/SSH port.
+    "coreburn-noob-shellcode": BoxCatalogEntry(
+        "coreburn-noob-shellcode", "Shellcode", "noob",
+        ((7601, "tcp"), (7701, "http")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
