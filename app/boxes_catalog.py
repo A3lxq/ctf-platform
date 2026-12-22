@@ -618,6 +618,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "coreburn-noob-shellcode", "Shellcode", "noob",
         ((7601, "tcp"), (7701, "http")), 10,
     ),
+    "coreburn-beginner-retlibc": BoxCatalogEntry(
+        "coreburn-beginner-retlibc", "Ret2libc", "beginner",
+        ((7602, "tcp"), (7702, "http")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
