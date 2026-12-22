@@ -638,6 +638,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "coreburn-expert-useafterfree", "Use After Free", "expert",
         ((7606, "tcp"), (7706, "http")), 10,
     ),
+    "coreburn-legendary-tcachepoison": BoxCatalogEntry(
+        "coreburn-legendary-tcachepoison", "Tcache Poison", "legendary",
+        ((7607, "tcp"), (7707, "http")), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it

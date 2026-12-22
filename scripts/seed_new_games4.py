@@ -41,6 +41,7 @@ COREBURN_BOXES = {
     "coreburn-veteran-infoleak": ("veteran", COREBURN_TITLES),
     "coreburn-master-heapshift": ("master", COREBURN_TITLES),
     "coreburn-expert-useafterfree": ("expert", COREBURN_TITLES),
+    "coreburn-legendary-tcachepoison": ("legendary", COREBURN_TITLES),
 }
 
 if __name__ == "__main__":
