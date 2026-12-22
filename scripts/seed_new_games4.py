@@ -42,6 +42,7 @@ COREBURN_BOXES = {
     "coreburn-master-heapshift": ("master", COREBURN_TITLES),
     "coreburn-expert-useafterfree": ("expert", COREBURN_TITLES),
     "coreburn-legendary-tcachepoison": ("legendary", COREBURN_TITLES),
+    "coreburn-god-allhardened": ("god", COREBURN_TITLES),
 }
 
 if __name__ == "__main__":
