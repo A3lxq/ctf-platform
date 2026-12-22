@@ -523,6 +523,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "farwatch-legendary-alertqueue", "Alert Queue", "legendary",
         ((5000, "http"),), 10,
     ),
+    "farwatch-god-fullincident": BoxCatalogEntry(
+        "farwatch-god-fullincident", "Full Incident", "god",
+        ((5000, "http"),), 10,
+    ),
 
     # Ledgerfall: blockchain/smart-contract security. Each box runs its
     # own local Anvil (Foundry) devnet (8545) plus a flagd HTTP service
@@ -559,6 +563,52 @@ BOXES: dict[str, BoxCatalogEntry] = {
     "ledgerfall-god-vaultdrain": BoxCatalogEntry(
         "ledgerfall-god-vaultdrain", "GodVault", "god",
         ((8545, "rpc"), (8547, "http"), (22, "ssh")), 10,
+    ),
+
+    # Ridgeline: automotive/embedded vehicle security, a new 8-tier game.
+    # No real hardware anywhere -- every box runs on simulated vcan
+    # (virtual CAN) buses + mock ECU processes (python-can). Every flag
+    # comes from genuine CAN-bus/UDS exploitation: passive sniffing,
+    # unauthenticated frame injection, unauthenticated UDS
+    # ReadDataByIdentifier, weak UDS SecurityAccess seed-key reversal,
+    # keyless-entry rolling-code replay, UDS firmware dump + static
+    # backdoor-passcode discovery, a real automotive gateway
+    # comfort-bus-to-safety-bus filtering-gap bug, and a full
+    # engine-start capstone chaining several of the above.
+    "ridgeline-noob-cansniff": BoxCatalogEntry(
+        "ridgeline-noob-cansniff", "CAN Sniff", "noob",
+        ((22, "ssh"),), 10,
+    ),
+    "ridgeline-beginner-caninject": BoxCatalogEntry(
+        "ridgeline-beginner-caninject", "CAN Inject", "beginner",
+        ((22, "ssh"),), 10,
+    ),
+    "ridgeline-intermediate-udsread": BoxCatalogEntry(
+        "ridgeline-intermediate-udsread", "UDS Read", "intermediate",
+        ((22, "ssh"),), 10,
+    ),
+    "ridgeline-veteran-seedkey": BoxCatalogEntry(
+        "ridgeline-veteran-seedkey", "Seed Key", "veteran",
+        ((22, "ssh"),), 10,
+    ),
+    "ridgeline-master-rollingcode": BoxCatalogEntry(
+        "ridgeline-master-rollingcode", "Rolling Code", "master",
+        ((22, "ssh"),), 10,
+    ),
+    "ridgeline-expert-firmwaredump": BoxCatalogEntry(
+        "ridgeline-expert-firmwaredump", "Firmware Dump", "expert",
+        ((22, "ssh"),), 10,
+    ),
+    # Two-host box (headunit front door + an internal-only gateway host
+    # the player never gets SSH to) -- front_door_ports only lists what
+    # the player actually connects to directly.
+    "ridgeline-legendary-gatewaybypass": BoxCatalogEntry(
+        "ridgeline-legendary-gatewaybypass", "Gateway Bypass", "legendary",
+        ((22, "ssh"),), 10,
+    ),
+    "ridgeline-god-enginestart": BoxCatalogEntry(
+        "ridgeline-god-enginestart", "Engine Start", "god",
+        ((22, "ssh"),), 10,
     ),
 }
 
