@@ -37,6 +37,7 @@ COREBURN_TITLES = [
 COREBURN_BOXES = {
     "coreburn-noob-shellcode": ("noob", COREBURN_TITLES),
     "coreburn-beginner-retlibc": ("beginner", COREBURN_TITLES),
+    "coreburn-intermediate-formatleak": ("intermediate", COREBURN_TITLES),
 }
 
 if __name__ == "__main__":
