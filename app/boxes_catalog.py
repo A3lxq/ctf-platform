@@ -646,6 +646,14 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "coreburn-god-allhardened", "All Hardened", "god",
         ((7608, "tcp"), (7708, "http")), 10,
     ),
+    # Afterimage (Latchkey Forensics DFIR ladder): pure artifact
+    # analysis, no live exploitation anywhere. Every box's only
+    # "front door" is a plain static-file download page -- the 5000
+    # port just serves the forensic artifact(s) for the tier.
+    "afterimage-noob-slackspace": BoxCatalogEntry(
+        "afterimage-noob-slackspace", "First Image", "noob",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
