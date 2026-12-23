@@ -676,6 +676,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "afterimage-master-memdump", "Live Memory", "master",
         ((5000, "http"),), 10,
     ),
+    "afterimage-legendary-timeline": BoxCatalogEntry(
+        "afterimage-legendary-timeline", "Three Clocks", "legendary",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
