@@ -1,8 +1,10 @@
 """Static catalog of the box_ids ctf-orchestrator knows how to host --
-mirrors orchestrator/boxes/registry.py + specs/*.yaml. Hardcoded here for
-Phase A; once the orchestrator's Phase-B GET /boxes patch lands, this
-becomes a fallback/cache rather than the only source, but validation
-logic should keep working identically either way.
+mirrors orchestrator/boxes/registry.py + specs/*.yaml. This is a
+fallback/cache, not the only source: is_known_box_id() and the
+get_box_*() helpers below also consult the orchestrator's own live
+GET /boxes catalog for any box_id not in BOXES (an admin-uploaded
+custom box, see POST /api/admin/boxes) so a box can go from "uploaded"
+to "usable in a Challenge" without a code change or restart here.
 
 "front_door_ports" lists every port players connect to directly (not
 just the one entry_port the orchestrator's /instances response returns
@@ -654,6 +656,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "afterimage-noob-slackspace", "First Image", "noob",
         ((5000, "http"),), 10,
     ),
+    "afterimage-beginner-browserprint": BoxCatalogEntry(
+        "afterimage-beginner-browserprint", "Browser Print", "beginner",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
@@ -665,12 +671,44 @@ BOXES: dict[str, BoxCatalogEntry] = {
 TIER_ORDER = ["noob", "beginner", "intermediate", "veteran", "master", "expert", "legendary", "god", "bonus"]
 
 
+def _live_only_box_ids() -> set[str]:
+    """box_ids the orchestrator knows about (GET /boxes) that have no
+    BOXES entry -- i.e. admin-uploaded custom boxes. Best-effort: a
+    temporarily-unreachable orchestrator resolves to an empty set
+    (fails closed) rather than raising, so it never turns a normal
+    challenge-creation/instance-start request into a 500."""
+    from . import orchestrator_client
+
+    try:
+        live_ids = {b["box_id"] for b in orchestrator_client.list_boxes()}
+    except Exception:
+        return set()
+    return live_ids - BOXES.keys()
+
+
 def is_known_box_id(box_id: str) -> bool:
-    return box_id in BOXES
+    return box_id in BOXES or box_id in _live_only_box_ids()
+
+
+def get_box_display_name(box_id: str) -> str:
+    entry = BOXES.get(box_id)
+    return entry.display_name if entry is not None else box_id
+
+
+def get_box_tier(box_id: str) -> str:
+    entry = BOXES.get(box_id)
+    return entry.tier if entry is not None else "bonus"
 
 
 def box_ids_sorted_by_tier() -> list[str]:
     return sorted(BOXES, key=lambda b: TIER_ORDER.index(BOXES[b].tier))
+
+
+def all_box_ids_sorted_by_tier() -> list[str]:
+    """Like box_ids_sorted_by_tier, but also includes admin-uploaded
+    custom boxes known only to the orchestrator's live catalog -- those
+    have no curated tier, so they're appended last, sorted by box_id."""
+    return box_ids_sorted_by_tier() + sorted(_live_only_box_ids())
 
 
 # Fallback for ports a box's own front_door_ports doesn't cover -- an

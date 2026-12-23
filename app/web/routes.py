@@ -63,6 +63,6 @@ def scoreboards_page(request: Request):
 @router.get("/admin/games", response_class=HTMLResponse)
 def admin_games_page(request: Request):
     box_tiers = [
-        (box_id, boxes_catalog.BOXES[box_id].display_name) for box_id in boxes_catalog.box_ids_sorted_by_tier()
+        (box_id, boxes_catalog.get_box_display_name(box_id)) for box_id in boxes_catalog.all_box_ids_sorted_by_tier()
     ]
     return templates.TemplateResponse(request, "admin/games.html", {"box_tiers": box_tiers})

@@ -81,7 +81,7 @@ def list_challenges(
             points=c.points,
             description=c.description,
             solved=c.id in solved_ids,
-            tier=boxes_catalog.BOXES[c.box_id].tier if boxes_catalog.is_known_box_id(c.box_id) else "bonus",
+            tier=boxes_catalog.get_box_tier(c.box_id),
         )
         for c in challenges
     ]

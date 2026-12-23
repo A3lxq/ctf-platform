@@ -73,7 +73,7 @@ def set_event_banner(db: Session, content_type: str, data: bytes) -> models.Even
 
 def get_box_display(db: Session, box_id: str) -> dict:
     row = db.get(models.BoxDisplay, box_id)
-    fallback_name = boxes_catalog.BOXES[box_id].display_name if boxes_catalog.is_known_box_id(box_id) else box_id
+    fallback_name = boxes_catalog.get_box_display_name(box_id)
     return {
         "box_id": box_id,
         "display_name": (row.display_name if row and row.display_name else fallback_name),
