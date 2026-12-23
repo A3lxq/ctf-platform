@@ -86,12 +86,12 @@ BOXES: dict[str, BoxCatalogEntry] = {
         ((80, "http"),), 10,
     ),
     # The platform's one VM-only box -- no orchestrator-hosted instance
-    # exists for it at all (see orchestrator BoxSpec.vm_only). Design
-    # complete but NOT yet verified against a real build as of
-    # 2026-12-21 (blocked by a build-host disk-space constraint -- see
-    # that repo's own README "Known status" section). Do not surface
-    # this in any live game's catalog until that's resolved and a real
-    # live-exploitation pass has confirmed all 10 flags.
+    # exists for it at all (see orchestrator BoxSpec.vm_only). Built and
+    # independently verified end-to-end as of 2026-12-22, all 10 flags
+    # genuinely obtained against a real build (see that repo's own
+    # README and LIVE-WALKTHROUGH.md). Players reach it only via that
+    # repo's GitHub Releases OVA, run locally -- front_door_ports is
+    # empty on purpose, there is no network-reachable instance.
     "bonus-winlogin-bypass": BoxCatalogEntry(
         "bonus-winlogin-bypass", "Windows Login Bypass", "bonus",
         (), 10,

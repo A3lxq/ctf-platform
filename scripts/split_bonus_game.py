@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Splits the two "bonus"-tier boxes (bonus-forgotten-administrator,
-bonus-apex-cyber-defense) out of "The Halcyon Protocol" into their own
-dedicated game, "Bonus Crossovers". Both are genuine crossovers from
-standalone fictional universes that were never part of Halcyon's own
-8-tier ladder (see boxes_catalog.py's own comments on each box) --
-clubbing them into Halcyon's challenge list and scoreboard was always
-an artifact of how seed_halcyon_gaps.py happened to seed them, not a
-real narrative or scoring relationship.
+"""Splits the "bonus"-tier boxes (bonus-forgotten-administrator,
+bonus-apex-cyber-defense, bonus-winlogin-bypass) out of "The Halcyon
+Protocol" into their own dedicated game, "Bonus Crossovers". The first
+two are genuine crossovers from standalone fictional universes that
+were never part of Halcyon's own 8-tier ladder (see boxes_catalog.py's
+own comments on each box) -- clubbing them into Halcyon's challenge
+list and scoreboard was always an artifact of how seed_halcyon_gaps.py
+happened to seed them, not a real narrative or scoring relationship.
+bonus-winlogin-bypass was filed under this same game from the start
+(see its own repo's README) -- it was never seeded under Halcyon at
+all, so for it this script only ever takes the "create fresh" path,
+never the "move" path.
 
 Idempotent and safe to run on either a fresh database or one that
 already ran the old seed_halcyon_gaps.py (which created these
@@ -42,16 +46,19 @@ from app.services import games as games_service  # noqa: E402
 
 BONUS_GAME_NAME = "Bonus Crossovers"
 BONUS_GAME_DESCRIPTION = (
-    "Two standalone crossovers from outside The Halcyon Protocol's own "
-    "universe -- The Forgotten Administrator (Synnefo Academy) and Apex "
-    "Cyber Defense (a corporate pentesting exam). Neither occupies a rung "
-    "on Halcyon's 8-tier ladder; they're scored here on their own."
+    "Standalone crossovers from outside The Halcyon Protocol's own "
+    "universe -- The Forgotten Administrator (Synnefo Academy), Apex "
+    "Cyber Defense (a corporate pentesting exam), and Windows Login "
+    "Bypass (the platform's one VM-only box, played locally from a "
+    "GitHub release OVA). None occupies a rung on Halcyon's 8-tier "
+    "ladder; they're scored here on their own."
 )
 HALCYON_GAME_NAME = "The Halcyon Protocol"
 
 # box_id -> (tier, [titles]) -- same content seed_halcyon_gaps.py already
-# used for these two boxes, kept here as the single source of truth now
-# that they're seeded under their own game instead.
+# used for the first two boxes, kept here as the single source of truth
+# now that they're seeded under their own game instead. bonus-winlogin-
+# bypass's titles follow its own repo's README "The 10 flags" list.
 BONUS_BOXES = {
     "bonus-forgotten-administrator": ("bonus", [
         "Changelog OSINT", "EXIF Metadata Leak", "Git History Passphrase",
@@ -59,6 +66,13 @@ BONUS_BOXES = {
     ]),
     "bonus-apex-cyber-defense": ("bonus", [
         "Web Recon", "SSH User Shell", "FTP Flag Drop", "Root Compromise",
+    ]),
+    "bonus-winlogin-bypass": ("bonus", [
+        "Recovery Environment Access", "Accessibility Binary Swap",
+        "SYSTEM Shell at the Login Screen", "New Local Administrator",
+        "Original User's Desktop Read", "SAM/SYSTEM Hive Dump",
+        "Offline Hash Crack", "Unquoted Service Path Privesc",
+        "DPAPI Secret Recovery", "Full Chain Compromise",
     ]),
 }
 
