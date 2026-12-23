@@ -680,6 +680,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "afterimage-legendary-timeline", "Three Clocks", "legendary",
         ((5000, "http"),), 10,
     ),
+    "afterimage-god-fullcase": BoxCatalogEntry(
+        "afterimage-god-fullcase", "The Full Case", "god",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
