@@ -660,6 +660,14 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "afterimage-beginner-browserprint", "Browser Print", "beginner",
         ((5000, "http"),), 10,
     ),
+    "afterimage-intermediate-eventlog": BoxCatalogEntry(
+        "afterimage-intermediate-eventlog", "Event Horizon", "intermediate",
+        ((5000, "http"),), 10,
+    ),
+    "afterimage-veteran-authlog": BoxCatalogEntry(
+        "afterimage-veteran-authlog", "Root Cause", "veteran",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
