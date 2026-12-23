@@ -227,9 +227,21 @@ echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
 echo "==> Seeding Palimpsest Retail / Fathomline / Ironveil Systems games"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games2.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_new_games2.py)"
-echo "==> Seeding Crateline / Farwatch games (checkpoint -- only their built boxes so far)"
+echo "==> Seeding Crateline / Farwatch games"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games3.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_new_games3.py)"
+echo "==> Seeding Pocketglass game"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_pocketglass.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_pocketglass.py)"
+echo "==> Seeding Ledgerfall game"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_ledgerfall.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_ledgerfall.py)"
+echo "==> Seeding Ridgeline game"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_ridgeline.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_ridgeline.py)"
+echo "==> Seeding Coreburn game"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games4.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_new_games4.py)"
 echo "==> Filling in The Halcyon Protocol's missing challenges"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_halcyon_gaps.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_halcyon_gaps.py)"
@@ -239,6 +251,16 @@ echo "==> Seeding Bonus Crossovers (the two standalone bonus boxes, in their own
 echo "==> Setting grey-box starting-credential descriptions"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_greybox_descriptions.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_greybox_descriptions.py)"
+
+# 8. Start the games that have each individually cleared their own
+# full live-exploitation verification sweep (every box genuinely
+# exploited, never read off disk) plus this platform's own regression
+# suite -- see start_verified_games.py's own docstring. Idempotent,
+# so safe on every rerun; a game not yet verified stays untouched in
+# DRAFT until it's added to that script's own list.
+echo "==> Starting verified games (Crateline, Farwatch, Pocketglass, Ledgerfall, Ridgeline, Coreburn)"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/start_verified_games.py) \
+    || echo "    (warning: starting games failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/start_verified_games.py)"
 
 echo
 echo "================================================================"
