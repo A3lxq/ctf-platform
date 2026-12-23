@@ -672,6 +672,10 @@ BOXES: dict[str, BoxCatalogEntry] = {
         "afterimage-expert-malwaretriage", "Static Triage", "expert",
         ((5000, "http"),), 10,
     ),
+    "afterimage-master-memdump": BoxCatalogEntry(
+        "afterimage-master-memdump", "Live Memory", "master",
+        ((5000, "http"),), 10,
+    ),
 }
 
 # God is each game's final/hardest capstone, Legendary one step below it
