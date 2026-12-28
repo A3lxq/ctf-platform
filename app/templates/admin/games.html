@@ -142,6 +142,35 @@ function adminApp() {
         this.selectGame(this.selectedGameId);
       }).catch(() => { window.showToast('Could not create challenge.'); });
     },
+    challengeEdits: {},
+    toggleChallengeEdit(c) {
+      if (!this.challengeEdits[c.id]) {
+        this.challengeEdits[c.id] = { title: c.title, points: c.points, description: c.description || '', open: true };
+      } else {
+        this.challengeEdits[c.id].open = !this.challengeEdits[c.id].open;
+      }
+    },
+    saveChallengeEdit(c) {
+      const edit = this.challengeEdits[c.id];
+      fetch(`/api/admin/games/${this.selectedGameId}/challenges/${c.id}`, {
+        method: 'PATCH', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ title: edit.title, points: edit.points, description: edit.description || null }),
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return; }
+        window.showToast('Challenge saved', 'success');
+        edit.open = false;
+        this.selectGame(this.selectedGameId);
+      }).catch(() => { window.showToast('Could not save challenge.'); });
+    },
+    deleteChallenge(c) {
+      if (!confirm(`Delete challenge "${c.title}"? This only works if no team has solved it yet.`)) return;
+      fetch(`/api/admin/games/${this.selectedGameId}/challenges/${c.id}`, { method: 'DELETE' }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'delete failed'); return; }
+        delete this.challengeEdits[c.id];
+        window.showToast('Challenge deleted', 'success');
+        this.selectGame(this.selectedGameId);
+      }).catch(() => { window.showToast('Could not delete challenge.'); });
+    },
     toggleDisabled(team) {
       const willDisable = !team.disabled;
       if (!confirm((willDisable ? 'Disable' : 'Enable') + ' team ' + team.name + '?')) return;
@@ -411,10 +440,27 @@ function adminApp() {
       <button type="submit">Add challenge</button>
     </form>
     <table>
-      <thead><tr><th>Box</th><th>#</th><th>Title</th><th>Points</th></tr></thead>
+      <thead><tr><th>Box</th><th>#</th><th>Title</th><th>Points</th><th></th></tr></thead>
       <tbody>
         <template x-for="c in challenges" :key="c.id">
-          <tr><td class="mono" x-text="c.box_id"></td><td class="mono" x-text="c.flag_number"></td><td x-text="c.title"></td><td class="mono" x-text="c.points"></td></tr>
+          <tr>
+            <td class="mono" x-text="c.box_id"></td>
+            <td class="mono" x-text="c.flag_number"></td>
+            <td>
+              <a href="#" @click.prevent="toggleChallengeEdit(c)" x-text="c.title"></a>
+              <template x-if="challengeEdits[c.id] && challengeEdits[c.id].open">
+                <div>
+                  <label>Title <input type="text" x-model="challengeEdits[c.id].title"></label>
+                  <label>Points <input type="number" x-model.number="challengeEdits[c.id].points" min="1"></label>
+                  <label>Description <input type="text" x-model="challengeEdits[c.id].description"></label>
+                  <button type="button" @click="saveChallengeEdit(c)">Save</button>
+                  <button type="button" class="danger-button" @click="deleteChallenge(c)">Delete</button>
+                </div>
+              </template>
+            </td>
+            <td class="mono" x-text="c.points"></td>
+            <td></td>
+          </tr>
         </template>
       </tbody>
     </table>

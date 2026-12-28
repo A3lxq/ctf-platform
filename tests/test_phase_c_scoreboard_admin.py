@@ -130,6 +130,20 @@ def test_scoreboard_and_csv_export_reflect_a_real_solve():
         row = next(r for r in rows if int(r["team_id"]) == team["id"])
         assert row["team_name"] == team["name"]
         assert int(row["score"]) == 150
+
+        # A challenge with a recorded solve can't be deleted -- that
+        # would silently change this team's score with no record of
+        # why. Editing it (title/points/description only) is still
+        # fine, since it doesn't touch what was actually solved.
+        blocked = admin.delete(f"{BASE_URL}/api/admin/games/{game_id}/challenges/{challenge_id}")
+        assert blocked.status_code == 409, blocked.text
+        edited = admin.patch(
+            f"{BASE_URL}/api/admin/games/{game_id}/challenges/{challenge_id}",
+            json={"title": "Welcome (edited)", "points": 200, "description": "updated"},
+        )
+        assert edited.status_code == 200, edited.text
+        assert edited.json()["title"] == "Welcome (edited)"
+        assert edited.json()["points"] == 200
     finally:
         session.delete(f"{BASE_URL}/api/player/instances/noob-orientation-server")
         admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")

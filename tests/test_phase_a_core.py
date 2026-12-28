@@ -193,6 +193,20 @@ def test_game_and_challenge_crud():
         listed = admin.get(f"{BASE_URL}/api/admin/games/{game_id}/challenges")
         assert listed.status_code == 200
         assert len(listed.json()) == 1
+        challenge_id = chal.json()["id"]
+
+        updated = admin.patch(
+            f"{BASE_URL}/api/admin/games/{game_id}/challenges/{challenge_id}",
+            json={"title": "Welcome, renamed", "points": 75, "description": "new desc"},
+        )
+        assert updated.status_code == 200, updated.text
+        assert updated.json()["title"] == "Welcome, renamed"
+        assert updated.json()["points"] == 75
+
+        deleted = admin.delete(f"{BASE_URL}/api/admin/games/{game_id}/challenges/{challenge_id}")
+        assert deleted.status_code == 204, deleted.text
+        listed_after = admin.get(f"{BASE_URL}/api/admin/games/{game_id}/challenges")
+        assert listed_after.json() == []
 
         started = admin.post(f"{BASE_URL}/api/admin/games/{game_id}/start")
         assert started.status_code == 200, started.text

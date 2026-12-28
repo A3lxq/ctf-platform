@@ -115,6 +115,16 @@ class ChallengeCreateRequest(BaseModel):
         return v
 
 
+class ChallengeUpdateRequest(BaseModel):
+    # box_id/flag_number are deliberately not editable here -- changing
+    # which flag a challenge checks would make any already-recorded
+    # Solve rows for it nonsensical. Delete (blocked once solved) and
+    # recreate instead if that's really what's needed.
+    title: str
+    points: int
+    description: str | None = None
+
+
 class ChallengeResponse(BaseModel):
     id: int
     game_id: int

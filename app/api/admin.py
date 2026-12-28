@@ -204,6 +204,36 @@ def list_challenges(
     return challenges_service.list_challenges(db, game_id)
 
 
+@router.patch("/games/{game_id}/challenges/{challenge_id}", response_model=schemas.ChallengeResponse)
+def update_challenge(
+    game_id: int,
+    challenge_id: int,
+    req: schemas.ChallengeUpdateRequest,
+    admin: models.Admin = Depends(security.current_admin),
+    db: Session = Depends(security.get_db),
+):
+    challenge = db.get(models.Challenge, challenge_id)
+    if challenge is None or challenge.game_id != game_id:
+        raise HTTPException(status_code=404, detail="challenge not found")
+    return challenges_service.update_challenge(db, challenge, req.title, req.points, req.description)
+
+
+@router.delete("/games/{game_id}/challenges/{challenge_id}", status_code=204)
+def delete_challenge(
+    game_id: int,
+    challenge_id: int,
+    admin: models.Admin = Depends(security.current_admin),
+    db: Session = Depends(security.get_db),
+):
+    challenge = db.get(models.Challenge, challenge_id)
+    if challenge is None or challenge.game_id != game_id:
+        raise HTTPException(status_code=404, detail="challenge not found")
+    try:
+        challenges_service.delete_challenge(db, challenge)
+    except challenges_service.ChallengeServiceError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+
 @router.get("/games/{game_id}/scoreboard", response_model=list[schemas.ScoreboardEntryResponse])
 def game_scoreboard(
     game_id: int, admin: models.Admin = Depends(security.current_admin), db: Session = Depends(security.get_db)
