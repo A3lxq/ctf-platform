@@ -269,12 +269,22 @@ function adminApp() {
       fetch(`/api/admin/boxes/${boxId}/display`, {
         method: 'PUT', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ display_name: edit.display_name, description: edit.description }),
-      }).then(() => {
-        if (!edit.bannerFile) return null;
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return null; }
+        if (!edit.bannerFile) return r;
         const form = new FormData();
         form.append('image', edit.bannerFile);
         return fetch(`/api/admin/boxes/${boxId}/banner`, { method: 'POST', body: form });
       }).then(async r => {
+        // r is null above only after the display PUT itself failed and
+        // already showed its own toast -- not the "nothing more to do"
+        // signal the old `|| null` chain conflated this with (that shape
+        // made a *successful* no-banner save call .then(r => r.ok) on a
+        // bare null, throwing and landing in .catch() below with a false
+        // "could not save" toast despite the PUT having actually
+        // succeeded -- confirmed directly: PUT returned 200 while the UI
+        // still reported failure).
+        if (r === null) return;
         if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return; }
         window.showToast('Box display saved', 'success');
         edit.open = false;
