@@ -61,7 +61,9 @@ def _request(client: httpx.Client, method: str, url: str, **kwargs) -> httpx.Res
         raise OrchestratorError(502, f"could not reach the orchestrator: {e}") from e
 
 
-def create_instance(team_id: int, box_id: str, team_secret: str, ttl_minutes: int | None = None) -> dict:
+def create_instance(
+    team_id: int, box_id: str, team_secret: str, ttl_minutes: int | None = None, backend: str | None = None
+) -> dict:
     # The orchestrator's own POST /instances blocks synchronously on the
     # full provision-then-wait-for-readiness pipeline for that one box --
     # it does not return early and let readiness happen in the
@@ -78,7 +80,13 @@ def create_instance(team_id: int, box_id: str, team_secret: str, ttl_minutes: in
     with _client(timeout=150.0) as client:
         resp = _request(
             client, "POST", "/instances",
-            json={"team_id": team_id, "box_id": box_id, "team_secret": team_secret, "ttl_minutes": ttl_minutes},
+            json={
+                "team_id": team_id,
+                "box_id": box_id,
+                "team_secret": team_secret,
+                "ttl_minutes": ttl_minutes,
+                "backend": backend,
+            },
         )
         _raise_for_error(resp)
         return resp.json()

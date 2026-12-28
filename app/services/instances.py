@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import models, orchestrator_client
+from .. import boxes_catalog, models, orchestrator_client
 
 logger = logging.getLogger("ctf_platform.services.instances")
 
@@ -172,7 +172,9 @@ def start_instance(db: Session, team: models.Team, box_id: str) -> models.TeamIn
             db.commit()
 
     try:
-        remote = orchestrator_client.create_instance(team.id, box_id, team.team_secret)
+        remote = orchestrator_client.create_instance(
+            team.id, box_id, team.team_secret, backend=boxes_catalog.get_box_backend(box_id)
+        )
     except orchestrator_client.OrchestratorError as e:
         if e.status_code == 429:
             raise InstanceServiceError(429, e.detail) from e

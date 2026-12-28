@@ -21,6 +21,16 @@ class BoxCatalogEntry:
     tier: str  # for grouping in the UI: noob -> legendary
     front_door_ports: tuple[tuple[int, str], ...]  # (port, protocol_label)
     max_flag_number: int
+    # Mirrors orchestrator/boxes/registry.py's BoxSpec.kubernetes_only.
+    # The orchestrator rejects a non-kubernetes POST /instances for one
+    # of these with a clean 400 -- get_box_backend() below is what
+    # actually makes services/instances.py request the right backend
+    # instead of silently falling back to config.DEFAULT_BACKEND
+    # ("docker") and hitting that 400 on every single start attempt
+    # (confirmed: this is exactly what made
+    # cloudbreak-expert-k8sedge/cloudbreak-god-clusterbreak unplayable
+    # through this platform until this field existed).
+    kubernetes_only: bool = False
 
 
 BOXES: dict[str, BoxCatalogEntry] = {
@@ -216,7 +226,7 @@ BOXES: dict[str, BoxCatalogEntry] = {
     # Docker-backend request for this box_id with a clean 400.
     "cloudbreak-expert-k8sedge": BoxCatalogEntry(
         "cloudbreak-expert-k8sedge", "K8s Edge", "expert",
-        ((5000, "http"),), 10,
+        ((5000, "http"),), 10, kubernetes_only=True,
     ),
     # Legendary tier of Domain Zero Directory: real AD ACL abuse
     # (a leftover WriteProperty+Self-Membership grant on Domain
@@ -249,7 +259,7 @@ BOXES: dict[str, BoxCatalogEntry] = {
     # Kubernetes-only.
     "cloudbreak-god-clusterbreak": BoxCatalogEntry(
         "cloudbreak-god-clusterbreak", "Clusterbreak", "god",
-        ((5000, "http"),), 10,
+        ((5000, "http"),), 10, kubernetes_only=True,
     ),
     # God capstone of Domain Zero Directory, the "ultimate domain
     # compromise becomes infrastructure compromise" finale: a leaked
@@ -727,6 +737,20 @@ def get_box_display_name(box_id: str) -> str:
 def get_box_tier(box_id: str) -> str:
     entry = BOXES.get(box_id)
     return entry.tier if entry is not None else "bonus"
+
+
+def get_box_backend(box_id: str) -> str | None:
+    """None means "let the orchestrator use its own default" (docker) --
+    the right answer for every box except the handful whose whole
+    challenge is only exploitable against a real Kubernetes API
+    (RBAC/ServiceAccount-token abuse has no Docker equivalent). A
+    custom admin-uploaded box (no BOXES entry) can never be one of
+    these -- box upload only ever builds a Dockerfile, see
+    boxes/upload.py -- so there's nothing to look up live for it."""
+    entry = BOXES.get(box_id)
+    if entry is not None and entry.kubernetes_only:
+        return "kubernetes"
+    return None
 
 
 def box_ids_sorted_by_tier() -> list[str]:
