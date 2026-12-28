@@ -112,6 +112,17 @@ function challengesApp(gameId) {
       return remaining > 0 && remaining <= 5 * 60000;
     },
     statusDisplay(inst) {
+      // Every call site here is already wrapped in its own
+      // x-if="instances[...]" guard, but Alpine doesn't guarantee that
+      // guard tears down its children before a sibling binding
+      // re-evaluates on the same tick -- stop()'s refresh() reassigns
+      // `instances` to a brand-new object with the just-stopped box_id
+      // genuinely absent, and that transient tick calls this with
+      // undefined (confirmed: reproduces a real "Cannot read properties
+      // of undefined (reading 'expires_at')" crash on Stop). 'destroyed'
+      // is already a real, correctly-handled status elsewhere in this
+      // template, and is the right display for "no instance" too.
+      if (!inst) return 'destroyed';
       // An instance whose expires_at has passed is expired even if the
       // local cache hasn't been re-synced yet (reconciliation runs
       // every ~60s). Show expired so the player isn't misled.
