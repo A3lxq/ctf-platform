@@ -302,7 +302,15 @@ function challengesApp(gameId) {
       <img x-show="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].banner_url"
            :src="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].banner_url" class="box-banner" alt="">
       <h2 x-text="boxTitle(selectedGroup.box_id)"></h2>
-      <p x-text="instances[selectedGroup.box_id] ? '1 instance running' : 'No instance running yet'" class="mono"></p>
+      <!-- Hidden while starting[...]: this text only ever considers
+           instances[...], which is still unset for the entire
+           provisioning window (it syncs in once the instance is
+           actually running) -- without this guard it reads "No instance
+           running yet" directly above the "Starting instance..."
+           spinner below for that whole window (confirmed: reproduces on
+           every single Start click, not just a one-frame race), which
+           the deploy-status block already fully narrates on its own. -->
+      <p x-show="!starting[selectedGroup.box_id]" x-text="instances[selectedGroup.box_id] ? '1 instance running' : 'No instance running yet'" class="mono"></p>
       <p class="challenge-desc" x-show="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].description"
          x-text="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].description"></p>
       <div class="instance-panel">
