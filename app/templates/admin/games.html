@@ -89,12 +89,13 @@ function adminApp() {
         method: 'PUT', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ name: edit.name, description: edit.description }),
       }).then(async r => {
-        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); throw new Error('save failed'); }
-        if (!edit.bannerFile) return null;
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return null; }
+        if (!edit.bannerFile) return r;
         const form = new FormData();
         form.append('image', edit.bannerFile);
         return fetch(`/api/admin/games/${gameId}/banner`, { method: 'POST', body: form });
       }).then(async r => {
+        if (r === null) return;
         if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'banner upload failed'); return; }
         window.showToast('Game saved', 'success');
         edit.open = false;
@@ -331,12 +332,14 @@ function adminApp() {
       fetch('/api/admin/settings', {
         method: 'PUT', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(this.eventSettings),
-      }).then(() => {
-        if (!this.eventBannerFile) return null;
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return null; }
+        if (!this.eventBannerFile) return r;
         const form = new FormData();
         form.append('image', this.eventBannerFile);
         return fetch('/api/admin/settings/banner', { method: 'POST', body: form });
       }).then(async r => {
+        if (r === null) return;
         if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return; }
         window.showToast('Event settings saved', 'success');
         this.eventBannerFile = null;
