@@ -22,7 +22,6 @@ function adminApp() {
     eventSettings: { name: '', description: '' },
     eventBannerFile: null,
     resetPasswords: {},
-    resetPasswordError: '',
     boxDisplayEdits: {},
     eventSettings: { name: '', description: '' },
     eventBannerFile: null,
@@ -145,7 +144,7 @@ function adminApp() {
         body: JSON.stringify({ disabled: !team.disabled }),
       }).then(async r => {
         if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'failed to update team'); return; }
-        window.showToast(`Team \${willDisable ? 'disabled' : 'enabled'}`, 'success');
+        window.showToast('Team ' + (willDisable ? 'disabled' : 'enabled'), 'success');
         this.refreshTeams();
       }).catch(() => { window.showToast('Could not update team.'); });
     },
