@@ -13,11 +13,14 @@ person) and start playing immediately, no invite or approval step.
 ## Status
 
 All of it works: self-registration with zero-cost anti-abuse (honeypot,
-minimum-fill-time, per-IP rate limit), admin-managed games/challenges,
-real orchestrator-backed instance start/renew/stop, flag verification,
-a live scoreboard, an admin instances dashboard with CSV export,
-game-end teardown, admin custom box upload (no restart needed), and
-admin-editable event/box branding (name, description, banner images).
+minimum-fill-time, per-IP rate limit), admin-managed games/challenges
+(including editing or deleting a challenge after creation -- delete is
+blocked once a team has solved it, to avoid silently changing a
+recorded score), real orchestrator-backed instance start/renew/stop,
+flag verification, a live scoreboard, an admin instances dashboard with
+CSV export, game-end teardown, admin custom box upload (no restart
+needed), and admin-editable event/box branding (name, description,
+banner images).
 Security headers (CSP, X-Frame-Options, etc.) ship on every response
 regardless of how you run it; HSTS, a `Secure`-flagged session cookie,
 and disabling the auto-generated API docs are gated behind

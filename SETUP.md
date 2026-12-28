@@ -202,6 +202,81 @@ strict-origin-when-cross-origin`, and a locked-down `Permissions-Policy`
 -- mainly closing off clickjacking (framing this site in another
 page), MIME-sniffing, and unnecessary browser feature access.
 
+## 4b. Securing a public VPS deployment
+
+Everything in 4a (TLS, HSTS, the `Secure` cookie, disabled API docs)
+protects the app itself. It does **not** protect anything else the VPS
+can reach. This section is about that second problem, which matters
+more here than for a typical web app: every box this platform runs is
+**intentionally vulnerable on purpose** -- that's the whole point of a
+CTF challenge -- so "a player breaks out of their challenge container
+onto the host, or onto whatever else that host can reach" is a real
+failure mode this industry has hit before, not a hypothetical. Treat
+the VPS as hostile territory from the moment it's public, and design
+outward from there.
+
+- **Don't put the VPS on the same network as anything you actually
+  care about.** If you manage it over Tailscale (or any other mesh
+  VPN) from a personal machine, that mesh is flat by default -- every
+  node can reach every other node unless you've written ACLs saying
+  otherwise. A compromised VPS on the same tailnet as your laptop or
+  home network is a pivot point, not a contained incident. Write a
+  Tailscale ACL (or your mesh's equivalent) that lets your own admin
+  device reach the VPS, and denies the VPS from ever initiating a
+  connection anywhere else on the tailnet. If you don't need remote
+  admin access badly enough to justify that work, don't join the VPS
+  to the mesh at all -- SSH with a key is enough to administer it.
+- **Run the whole stack self-contained on the VPS** -- `ctf-platform`,
+  `ctf-orchestrator`, and every box, all on that one machine (or a
+  cluster dedicated entirely to this). Don't split it across "boxes on
+  the VPS, orchestrator back on a home machine" or anything similar --
+  that just recreates the same flat-network problem through a
+  different link.
+- **Only `ctf-platform`'s port (9200, or 443 in front of Caddy) should
+  ever face the public internet.** `ctf-orchestrator` binds to
+  `127.0.0.1` by default -- leave it there. It should never get a
+  public or even tailnet-reachable address; nothing but `ctf-platform`
+  on the same host needs to reach it. The box instance port range
+  (`ORCHESTRATOR_PORT_POOL_START`-`_END`, default 20000-29999) is
+  necessarily public -- that's players' actual gameplay traffic -- but
+  it should be the *only* other thing your firewall allows in.
+- **Assume a box container will be broken out of, not just solved.**
+  The orchestrator already isolates each instance at the network layer
+  (its own bridge network / Kubernetes namespace+NetworkPolicy), but
+  that protects *other teams* from each other -- it doesn't by itself
+  stop an escape from reaching the host or the orchestrator's own
+  control plane. Before going public:
+  - Confirm (don't assume) that box containers/pods genuinely cannot
+    reach the orchestrator's API, the Docker socket, or the Kubernetes
+    API server over the network -- a NetworkPolicy or firewall rule
+    you've actually tested beats one you've only read.
+  - Add default-deny egress for box containers beyond what the
+    challenge itself needs -- in particular, block RFC1918 ranges,
+    any VPN/mesh subnet the host itself is on, and the cloud metadata
+    endpoint (`169.254.169.254`), all classic escape-to-pivot targets.
+  - Prefer rootless containers, and a stronger sandbox than plain
+    `runc` (gVisor, Kata Containers) for anything facing the open
+    internet, if your box images tolerate it -- this is the actual
+    answer to "what if someone escapes the container," as opposed to
+    "what if someone just solves the intended challenge."
+  - If running the Kubernetes backend, don't share that cluster with
+    any workload that isn't part of this CTF. A node pool or cluster
+    dedicated entirely to box instances means a container escape stays
+    contained to "other CTF infrastructure," not "whatever else that
+    cluster happened to be running."
+- **Basic VPS hygiene, same as any public host**: SSH key-only (no
+  password auth), the system patched, and a firewall that denies
+  everything except 80/443 (if using Caddy), the box port range, and
+  your own admin SSH/mesh access -- nothing else. Keep a fast way to
+  pull the VPS off the network entirely (disable its mesh interface,
+  or drop its firewall to deny-all) if monitoring turns up something
+  that looks like a host-level compromise rather than ordinary
+  challenge-solving traffic.
+
+None of this is a one-time checklist you finish and forget -- it's the
+operating assumption for running adversarial code on purpose. Revisit
+it before every new public event, not just the first one.
+
 ## 5. Running the test suites
 
 See `tests/` -- `test_phase_a_core.py` through `test_phase_c_scoreboard_admin.py`
