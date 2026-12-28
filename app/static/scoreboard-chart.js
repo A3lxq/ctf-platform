@@ -179,6 +179,22 @@
       const minY = endLabels[k - 1].labelY + MIN_LABEL_GAP;
       if (endLabels[k].labelY < minY) endLabels[k].labelY = minY;
     }
+    // The forward pass alone has no ceiling: a tie at score 0 -- the
+    // state of every scoreboard before anyone's first solve, not a rare
+    // edge case -- puts every tied label's trueY at the plot's own
+    // bottom edge, and pushing the 2nd/3rd/... down from there runs
+    // them straight past that edge into the x-axis date labels below
+    // (confirmed: reproduces with any 3+ teams tied at 0). Shift the
+    // whole stack up by the overflow so the lowest label never passes
+    // the plot's bottom edge, preserving the gaps the forward pass
+    // already established between them.
+    const maxLabelY = M.top + plotH - 4;
+    if (endLabels.length) {
+      const overflow = endLabels[endLabels.length - 1].labelY - maxLabelY;
+      if (overflow > 0) {
+        for (const lbl of endLabels) lbl.labelY -= overflow;
+      }
+    }
     for (const lbl of endLabels) {
       if (Math.abs(lbl.labelY - lbl.trueY) > 2) {
         el("line", {
