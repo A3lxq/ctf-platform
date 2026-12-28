@@ -91,12 +91,19 @@
     }
 
     const W = 720, H = 320;
-    // right: wide enough for "Team Name (1234)" at the 14px end-label
-    // font-size without relying on SVG overflow -- the chart now sits
-    // inside a horizontally-scrollable div (.sc-svg-scroll) so content
-    // drawn past the SVG's own width gets clipped by that div instead
-    // of spilling out visibly the way plain `overflow: visible` used to.
-    const M = { top: 16, right: 160, bottom: 28, left: 48 };
+    // right: wide enough for the longest actual end-label, not a fixed
+    // guess -- team names are admin/player-chosen and unbounded (up to
+    // 64 chars), so a static margin clips real names like "Packet
+    // Wranglers (100)" or cuts the trailing score off entirely (both
+    // reproduced directly). .sc-end-label is a monospace font, so
+    // character count * a fixed per-char advance is an accurate enough
+    // width estimate without needing the SVG attached to measure it.
+    const CHAR_ADVANCE = 8.4; // 14px JetBrains Mono's advance width
+    const longestLabelLen = Math.max(
+      9, // "Team Name".length -- floor for the empty/no-series case
+      ...timeline.map((s) => `${s.team_name} (${fmtScore(s.points[s.points.length - 1].score)})`.length)
+    );
+    const M = { top: 16, right: Math.round(longestLabelLen * CHAR_ADVANCE) + 24, bottom: 28, left: 48 };
     const plotW = W - M.left - M.right;
     const plotH = H - M.top - M.bottom;
 

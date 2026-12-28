@@ -14,6 +14,12 @@ function adminApp() {
     gameEdits: {},
     newChallenge: { box_id: '', flag_number: 1, title: '', points: 100, description: '' },
     boxes: [],
+    boxSearch: '',
+    filteredBoxes() {
+      const q = this.boxSearch.trim().toLowerCase();
+      if (!q) return this.boxes;
+      return this.boxes.filter((b) => b.box_id.toLowerCase().includes(q));
+    },
     advancedBoxMode: false,
     newBox: { box_id: '', hostName: 'web', ports: '80', advancedSpec: '', file: null, displayName: '', description: '', bannerFile: null },
     boxUploadError: '',
@@ -452,10 +458,12 @@ function adminApp() {
 
   <section>
     <h2>Boxes</h2>
+    <label>Search <input type="text" x-model="boxSearch" placeholder="Filter by box ID&hellip;" aria-label="Filter boxes by ID"></label>
+    <p class="challenge-desc" x-show="boxSearch.trim()" x-text="filteredBoxes().length + ' of ' + boxes.length + ' boxes'"></p>
     <table>
       <thead><tr><th>Box ID</th><th>Multi-host</th><th>Front-door ports</th><th>Name / description</th></tr></thead>
       <tbody>
-        <template x-for="b in boxes" :key="b.box_id">
+        <template x-for="b in filteredBoxes()" :key="b.box_id">
           <tr>
             <td class="mono" x-text="b.box_id"></td>
             <td x-text="b.is_multi_host ? 'yes' : 'no'"></td>
@@ -467,7 +475,7 @@ function adminApp() {
               </template>
             </td>
             <td>
-              <button @click="toggleBoxDisplayEdit(b.box_id)">Edit name / description / banner</button>
+              <button @click="toggleBoxDisplayEdit(b.box_id)">Edit</button>
               <template x-if="boxDisplayEdits[b.box_id] && boxDisplayEdits[b.box_id].open">
                 <div>
                   <label>Display name <input type="text" x-model="boxDisplayEdits[b.box_id].display_name"></label>

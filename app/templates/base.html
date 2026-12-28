@@ -17,7 +17,7 @@
 </head>
 <body>
   <header
-    x-data="{ role: null, name: null, eventName: 'Halcyon Protocol', roleLoaded: false,
+    x-data="{ role: null, name: null, eventName: 'Halcyon Protocol', roleLoaded: false, navOpen: false,
       logout() {
         fetch('/api/auth/logout', { method: 'POST' }).then(() => window.location.href = '/');
       }
@@ -33,7 +33,10 @@
   >
     <nav>
       <a href="/" class="brand" x-text="eventName"></a>
-      <span class="nav-links">
+      <button type="button" class="nav-toggle" @click="navOpen = !navOpen" :aria-expanded="navOpen" aria-label="Toggle navigation menu" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
+      <span class="nav-links" id="nav-links" :class="{ 'nav-links-open': navOpen }">
         <template x-if="roleLoaded && role === 'team'">
           <span>
             <a href="/games">Games</a>

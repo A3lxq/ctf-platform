@@ -101,6 +101,11 @@ header a.brand {
 header .nav-links a { color: var(--muted); text-decoration: none; margin-left: 1.6rem; font-weight: 500; transition: color 0.15s; }
 header .nav-links a:hover { color: var(--text); }
 header .nav-who { margin-left: 1.6rem; color: var(--accent-2); font-family: var(--font-mono); font-size: 0.85rem; }
+header .nav-toggle {
+  display: none; width: auto; background: none; border: none; padding: 0.5rem;
+  flex-direction: column; justify-content: center; gap: 4px; cursor: pointer;
+}
+header .nav-toggle span { display: block; width: 22px; height: 2px; background: var(--text); border-radius: 1px; }
 
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.1rem; letter-spacing: -0.01em; margin: 1.75rem 0 1rem; }
 h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; margin-top: 2.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
@@ -479,9 +484,24 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
      let it wrap instead of overflowing. */
   .tier-rung { flex-wrap: wrap; }
   .tier-rung .progress { width: 8rem; }
-  /* Header nav never wraps -- long event names + links squeeze badly. */
-  header .nav-links { flex-wrap: wrap; gap: 1rem; margin-top: 0.6rem; }
-  header .nav-who { display: block; margin-top: 0.4rem; margin-left: 0; }
+  /* Header nav never wraps -- long event names + links squeeze badly.
+     Below this width, collapse the links behind a hamburger instead
+     of letting them wrap to their own line (ate ~110px of vertical
+     space above any real content on every single page). */
+  header .nav-toggle { display: flex; }
+  header .nav-links {
+    display: none; flex-direction: column; align-items: flex-start; gap: 0.75rem;
+    position: absolute; top: 100%; left: 0; right: 0; padding: 1rem var(--gutter);
+    background: var(--panel); border-bottom: 1px solid var(--border); z-index: 10;
+  }
+  header .nav-links.nav-links-open { display: flex; }
+  /* Each role branch's x-if renders its own wrapper <span> as the only
+     direct child -- flex-direction:column on .nav-links only arranges
+     that one wrapper, so the actual links inside it also need to be a
+     column, not just the wrapper around them. */
+  header .nav-links > span { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+  header .nav-links a, header .nav-who { margin-left: 0; }
+  header nav { position: relative; }
   /* Toasts anchored right can clip off a narrow screen. */
   .toast-stack { left: 1rem; right: 1rem; }
 }
