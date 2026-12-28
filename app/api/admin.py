@@ -1,5 +1,4 @@
 import csv
-import inspect
 import io
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -13,6 +12,10 @@ from ..services import challenges as challenges_service
 from ..services import games as games_service
 from ..services import instances as instances_service
 from ..services import scoreboard as scoreboard_service
+from ..services import settings as settings_service
+from ..services import teams as teams_service
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 # Spreadsheet formula-injection guard: a cell the user controls (team
 # name) that a spreadsheet program treats as a formula when it starts
@@ -38,75 +41,46 @@ _MAX_BOX_TARBALL_BYTES = 200 * 1024 * 1024
 
 
 async def _read_upload_capped(upload: UploadFile, max_bytes: int) -> bytes:
-    """Read at most max_bytes+1 from an upload (chunked, never
-    accumulating more than max_bytes). The +1 lets callers detect
-    overflow from length alone."""
-    chunks = []
+    """Read an upload in chunks, never accumulating more than
+    max_bytes + 1 in memory, and raise 413 the moment the upload turns
+    out to exceed max_bytes -- rather than silently truncating it to
+    exactly max_bytes and returning that corrupted prefix as if it were
+    a valid (if borderline) upload, which an earlier, duplicated version
+    of this function (removed) did: it capped the accumulated total at
+    max_bytes with no overflow check at all, so an oversized banner or
+    box tarball was silently truncated and then *accepted* (e.g. by
+    settings_service's own `len(data) > MAX_IMAGE_BYTES` check, which
+    can never see a truncated length greater than the cap it's checking
+    against).
+
+    The loop below targets reading exactly max_bytes + 1 total (one
+    byte past the cap, so its mere presence proves an overflow) --
+    NOT "stop once we've read max_bytes" the way an earlier version of
+    this loop did. That earlier version capped `remaining` at
+    `max_bytes - total` and broke as soon as `remaining <= 0`, i.e. the
+    instant total reached max_bytes -- which meant the one-byte overflow
+    probe never happened whenever the upload size landed exactly on a
+    _CHUNK boundary relative to max_bytes (e.g. a 5 MB cap with a 1 MB
+    _CHUNK divides evenly), silently accepting any upload that was
+    *larger* than max_bytes but still an exact multiple of _CHUNK past
+    it, as confirmed empirically: a 6 MB banner against the 5 MB/1 MB
+    pairing returned 200, not 413."""
+    limit = max_bytes + 1
+    chunks: list[bytes] = []
     total = 0
-    while True:
-        remaining = max_bytes - total
-        if remaining <= 0:
-            break
-        chunk = await upload.read(min(_CHUNK, remaining + 1))
+    while total <= max_bytes:
+        chunk = await upload.read(min(_CHUNK, limit - total))
         if not chunk:
             break
         # Starlette may ignore the size arg and return more than asked.
-        if len(chunk) > remaining + 1:
-            chunk = chunk[: remaining + 1]
+        if len(chunk) > limit - total:
+            chunk = chunk[: limit - total]
         chunks.append(chunk)
         total += len(chunk)
     data = b"".join(chunks)
     if total > max_bytes:
         raise HTTPException(status_code=413, detail="upload too large")
     return data
-from ..services import settings as settings_service
-from ..services import teams as teams_service
-
-router = APIRouter(prefix="/api/admin", tags=["admin"])
-
-_MAX_BOX_BYTES = 200 * 1024 * 1024
-MAX_BOX_BYTES = _MAX_BOX_BYTES
-
-
-def _csv_safe_cell(value):
-    """Neutralize spreadsheet formula injection: prefix "'" when the
-    (left-stripped) cell starts with =, +, -, or @, or the raw cell
-    starts with a tab or CR."""
-    if not isinstance(value, str):
-        return value
-    if value[:1] in ("\t", "\r") or value.lstrip()[:1] in ("=", "+", "-", "@"):
-        return "'" + value
-    return value
-
-
-async def _read_upload_capped(upload, max_bytes: int) -> bytes:
-    """Read at most max_bytes from an upload, in chunks, never
-    accumulating more than max_bytes. Callers pass limit+1 so an
-    over-limit upload is detectable by its returned length."""
-    chunks: list[bytes] = []
-    total = 0
-    try:
-        params = [p for p in inspect.signature(upload.read).parameters.values()
-                  if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD, p.VAR_POSITIONAL)]
-        accepts_size = True
-    except (TypeError, ValueError):
-        params, accepts_size = [], True
-    if params is not None and not accepts_size:
-        pass
-    # A read() with no positional parameter (some fakes) gets no size.
-    _accepts_size = accepts_size and bool(params) if params else accepts_size
-    while total < max_bytes:
-        remaining = max_bytes - total
-        chunk_size = min(64 * 1024, remaining)
-        result = upload.read(chunk_size) if _accepts_size else upload.read()
-        if inspect.isawaitable(result):
-            result = await result
-        if not result:
-            break
-        result = bytes(result[:remaining])
-        chunks.append(result)
-        total += len(result)
-    return b"".join(chunks)
 
 
 def _game_response(game: models.Game) -> schemas.GameResponse:

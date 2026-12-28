@@ -57,6 +57,15 @@ REGISTER_MIN_FILL_SECONDS = float(os.environ.get("PLATFORM_REGISTER_MIN_FILL_SEC
 REGISTER_RATE_LIMIT_MAX_ATTEMPTS = int(os.environ.get("PLATFORM_REGISTER_RATE_LIMIT_MAX_ATTEMPTS", "5"))
 REGISTER_RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("PLATFORM_REGISTER_RATE_LIMIT_WINDOW_SECONDS", "600"))
 
+# Login brute-force throttle (team + admin login, see api/auth.py) --
+# a dedicated budget, deliberately separate from the registration
+# limits above: 10 *failed* attempts per (scope, IP, username) in a
+# 10-minute window before a 429. Kept distinct from
+# REGISTER_RATE_LIMIT_MAX_ATTEMPTS (5) so a legitimate admin/team that
+# mistypes a password a few times never gets anywhere near the limit.
+LOGIN_RATE_LIMIT_MAX_ATTEMPTS = int(os.environ.get("PLATFORM_LOGIN_RATE_LIMIT_MAX_ATTEMPTS", "10"))
+LOGIN_RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("PLATFORM_LOGIN_RATE_LIMIT_WINDOW_SECONDS", "600"))
+
 PBKDF2_ITERATIONS = int(os.environ.get("PLATFORM_PBKDF2_ITERATIONS", "310000"))
 
 DEFAULT_INSTANCE_TTL_MINUTES = int(os.environ.get("PLATFORM_DEFAULT_INSTANCE_TTL_MINUTES", "120"))

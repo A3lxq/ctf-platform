@@ -123,11 +123,6 @@ button, a.button {
 }
 button:disabled, a.button:disabled { opacity: 0.6; cursor: not-allowed; }
 button:hover, a.button:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(91, 140, 255, 0.28); }
-  margin-top: 1rem; padding: 0.6rem 1.3rem; background: var(--accent); color: #fff; border: none;
-  border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 600; text-decoration: none; display: inline-block;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
-}
-button:hover, a.button:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(91, 140, 255, 0.28); }
 a.button.secondary, button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
 a.button.secondary:hover, button.secondary:hover { box-shadow: none; border-color: var(--accent); }
 .danger-zone {

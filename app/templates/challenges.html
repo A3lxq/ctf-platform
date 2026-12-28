@@ -322,13 +322,13 @@ function challengesApp(gameId) {
                         </template>
                       </span>
                     </template>
-                  </div>
+                  </template>
                   <template x-if="instances[selectedGroup.box_id]">
                     <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'running'">
                       <div class="instance-row">
                         <span class="countdown" :class="{ 'countdown-low': countdownLow(instances[selectedGroup.box_id].expires_at) }" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
-                        <button @click="renew(selectedGroup.box_id)" :disabled="renewing[selectedGroup.box_id]" x-text="renewing[selectedGroup.box_id] ? 'Renewing…' : '+30m'"></button>
-                        <button @click="stop(selectedGroup.box_id)" :disabled="stopping[selectedGroup.box_id]" x-text="stopping[selectedGroup.box_id] ? 'Stopping…' : 'Stop'"></button>
+                        <button @click="renew(selectedGroup.box_id)" :disabled="!!renewing[selectedGroup.box_id]" x-text="renewing[selectedGroup.box_id] ? 'Renewing…' : '+30m'"></button>
+                        <button @click="stop(selectedGroup.box_id)" :disabled="!!stopping[selectedGroup.box_id]" x-text="stopping[selectedGroup.box_id] ? 'Stopping…' : 'Stop'"></button>
                       </div>
                     </template>
                     <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'pending'">
@@ -337,17 +337,19 @@ function challengesApp(gameId) {
                     <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'error'">
                       <div class="instance-row">
                         <span class="feedback incorrect">Start failed — retry below.</span>
-                        <button @click="start(selectedGroup.box_id)" :disabled="starting[selectedGroup.box_id]" x-text="starting[selectedGroup.box_id] ? 'Starting…' : 'Retry start'"></button>
+                        <button @click="start(selectedGroup.box_id)" :disabled="!!starting[selectedGroup.box_id]" x-text="starting[selectedGroup.box_id] ? 'Starting…' : 'Retry start'"></button>
                       </div>
                     </template>
                     <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'destroyed' || statusDisplay(instances[selectedGroup.box_id]) === 'expired'">
                       <div class="instance-row"><span class="feedback">Expired — instance reaped. Start a new one below.</span></div>
                     </template>
                   </template>
-                </template>
-                <template x-if="!instances[selectedGroup.box_id]">
-                  <button @click="start(selectedGroup.box_id)" :disabled="starting[selectedGroup.box_id]" x-text="starting[selectedGroup.box_id] ? 'Starting…' : 'Start instance'"></button>
-                </template>
+                </div>
+              </div>
+            </template>
+            <template x-if="!instances[selectedGroup.box_id]">
+              <button @click="start(selectedGroup.box_id)" :disabled="!!starting[selectedGroup.box_id]" x-text="starting[selectedGroup.box_id] ? 'Starting…' : 'Start instance'"></button>
+            </template>
           </div>
         </template>
       </div>
@@ -362,7 +364,7 @@ function challengesApp(gameId) {
             <template x-if="!c.solved">
               <form @submit.prevent="submitFlag(c)">
                 <input type="text" :id="'flag-' + c.id" x-model="flagInputs[c.id]" placeholder="HLC{...}" :aria-label="'Flag for ' + c.title" autocomplete="off" autocapitalize="none" spellcheck="false">
-                <button type="submit" :disabled="submitting[c.id]" x-text="submitting[c.id] ? 'Submitting…' : 'Submit'"></button>
+                <button type="submit" :disabled="!!submitting[c.id]" x-text="submitting[c.id] ? 'Submitting…' : 'Submit'"></button>
               </form>
             </template>
             <template x-if="c.solved"><span class="solved-badge">&#x2713; Solved</span></template>

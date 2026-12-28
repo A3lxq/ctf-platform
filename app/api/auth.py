@@ -33,13 +33,20 @@ def _check_register_rate_limit(client_ip: str) -> None:
 
 
 def _check_login_rate_limit(key: str) -> None:
+    """Only inspects the existing failure count against the window --
+    does NOT append anything itself. Appending here too (as an earlier
+    version of this function did) double-counted every failed attempt
+    (once from this check, once from _record_login_failure below),
+    which quietly cut the real "10 failures" budget to ~5 and could
+    429 a legitimate login attempt that would otherwise have succeeded,
+    before its password was ever even checked. Only actual failures
+    (recorded below) consume budget; a successful login never does."""
     now = time.monotonic()
-    window_start = now - config.REGISTER_RATE_LIMIT_WINDOW_SECONDS
+    window_start = now - config.LOGIN_RATE_LIMIT_WINDOW_SECONDS
     attempts = [t for t in _login_attempts.get(key, []) if t >= window_start]
-    if len(attempts) >= config.REGISTER_RATE_LIMIT_MAX_ATTEMPTS:
-        raise HTTPException(status_code=429, detail="too many login attempts, try again later")
-    attempts.append(now)
     _login_attempts[key] = attempts
+    if len(attempts) >= config.LOGIN_RATE_LIMIT_MAX_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="too many login attempts, try again later")
 
 
 def _record_login_failure(key: str) -> None:

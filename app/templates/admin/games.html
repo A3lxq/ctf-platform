@@ -462,7 +462,7 @@ function adminApp() {
             <td x-text="b.is_multi_host ? 'yes' : 'no'"></td>
             <td>
               <template x-for="h in b.hosts.filter(h => h.front_door)" :key="h.name">
-                <template x-for="p in h.ports" :key="p.container_port">
+                <template x-for="p in h.ports" :key="p.container_port + '/' + p.protocol">
                   <code x-text="p.container_port + '/' + p.protocol"></code>
                 </template>
               </template>
