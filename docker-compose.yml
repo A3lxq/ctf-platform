@@ -1,9 +1,12 @@
 services:
   orchestrator:
-    # Built directly from the sibling repo's own git history -- a user
-    # only ever clones ctf-platform, never needs to separately clone or
-    # even know about ctf-orchestrator.
-    build: https://github.com/A3lxq/CTF-orchestrator.git#master
+    # Built from the local sibling checkout (../ctf-orchestrator) --
+    # the same layout quickstart.sh uses. Building from the remote
+    # git master URL would silently run whatever master points at,
+    # not the orchestrator code next to this repo.
+    build:
+      context: ../ctf-orchestrator
+      dockerfile: Dockerfile
     # `network_mode: host`, not the default bridge network -- NOT
     # optional. Discovered by actually provisioning an instance through
     # this compose file, not assumed: the orchestrator's own readiness
@@ -30,6 +33,7 @@ services:
       ORCHESTRATOR_AUTH_TOKEN: ${ORCHESTRATOR_AUTH_TOKEN:?set in .env -- see .env.example}
       ORCHESTRATOR_DATABASE_URL: sqlite:////app/data/orchestrator.db
       ORCHESTRATOR_MAX_INSTANCES_PER_TEAM: ${ORCHESTRATOR_MAX_INSTANCES_PER_TEAM:-4}
+      APP_ENV: ${APP_ENV:-development}
     volumes:
       # The real host Docker daemon's socket -- NOT a nested daemon.
       # Every container the orchestrator creates (box instances,
@@ -59,6 +63,7 @@ services:
       PLATFORM_ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       PLATFORM_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set in .env -- see .env.example}
       PLATFORM_SESSION_SECRET: ${SESSION_SECRET:?set in .env -- see .env.example}
+      APP_ENV: ${APP_ENV:-development}
     volumes:
       - platform_data:/app/data
       - platform_uploads:/app/app/static/uploads

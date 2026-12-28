@@ -15,10 +15,11 @@ from .. import config, models, schemas, security
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-# In-memory sliding window, keyed by source IP. Fine for a single
-# process with no --workers (same constraint the orchestrator's own
-# reaper imposes on itself) -- no new infra needed at this scale.
+# In-memory sliding windows. Single process, no --workers (same
+# constraint the orchestrator's own reaper imposes on itself) -- no new
+# infra needed at this scale.
 _register_attempts: dict[str, list[float]] = {}
+_login_attempts: dict[str, list[float]] = {}
 
 
 def _check_register_rate_limit(client_ip: str) -> None:
@@ -29,6 +30,27 @@ def _check_register_rate_limit(client_ip: str) -> None:
         raise HTTPException(status_code=429, detail="too many registration attempts, try again later")
     attempts.append(now)
     _register_attempts[client_ip] = attempts
+
+
+def _check_login_rate_limit(key: str) -> None:
+    now = time.monotonic()
+    window_start = now - config.REGISTER_RATE_LIMIT_WINDOW_SECONDS
+    attempts = [t for t in _login_attempts.get(key, []) if t >= window_start]
+    if len(attempts) >= config.REGISTER_RATE_LIMIT_MAX_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="too many login attempts, try again later")
+    attempts.append(now)
+    _login_attempts[key] = attempts
+
+
+def _record_login_failure(key: str) -> None:
+    now = time.monotonic()
+    attempts = _login_attempts.setdefault(key, [])
+    attempts.append(now)
+    _login_attempts[key] = attempts
+
+
+def _clear_login_attempts(key: str) -> None:
+    _login_attempts.pop(key, None)
 
 
 @router.get("/register/form-token")
@@ -83,9 +105,13 @@ def register_team(req: schemas.TeamRegisterRequest, request: Request, db: Sessio
 
 @router.post("/team/login", response_model=schemas.TeamResponse)
 def login_team(req: schemas.TeamLoginRequest, request: Request, db: Session = Depends(security.get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    _check_login_rate_limit(f"team:{client_ip}:{req.name}")
     team = db.execute(select(models.Team).where(models.Team.name == req.name)).scalar_one_or_none()
     if team is None or not security.verify_password(req.password, team.password_hash, team.password_salt):
+        _record_login_failure(f"team:{client_ip}:{req.name}")
         raise HTTPException(status_code=401, detail="invalid name or password")
+    _clear_login_attempts(f"team:{client_ip}:{req.name}")
     if team.disabled:
         raise HTTPException(status_code=403, detail="this team has been disabled")
     request.session["team_id"] = team.id
@@ -94,9 +120,13 @@ def login_team(req: schemas.TeamLoginRequest, request: Request, db: Session = De
 
 @router.post("/admin/login")
 def login_admin(req: schemas.AdminLoginRequest, request: Request, db: Session = Depends(security.get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    _check_login_rate_limit(f"admin:{client_ip}:{req.username}")
     admin = db.execute(select(models.Admin).where(models.Admin.username == req.username)).scalar_one_or_none()
     if admin is None or not security.verify_password(req.password, admin.password_hash, admin.password_salt):
+        _record_login_failure(f"admin:{client_ip}:{req.username}")
         raise HTTPException(status_code=401, detail="invalid username or password")
+    _clear_login_attempts(f"admin:{client_ip}:{req.username}")
     request.session["admin_id"] = admin.id
     return {"username": admin.username}
 

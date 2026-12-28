@@ -5,6 +5,7 @@ __pycache__/
 platform.db
 *.db
 .env
+deploy.env
 .quickstart-secrets
 .quickstart.pids
 app/static/uploads/*

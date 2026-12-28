@@ -5,3 +5,10 @@ __pycache__/
 platform.db
 *.db
 .git/
+.env
+.env.*
+deploy.env
+.quickstart-secrets
+*.log
+.quickstart*.log
+Cyberpunk*.png

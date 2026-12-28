@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from . import boxes_catalog
 from .models import GameStatus, TeamInstanceStatus
@@ -175,7 +175,7 @@ class StartInstanceRequest(BaseModel):
 
 
 class RenewInstanceRequest(BaseModel):
-    extra_minutes: int
+    extra_minutes: int = Field(ge=1, le=1440)
 
 
 class ScoreboardEntryResponse(BaseModel):

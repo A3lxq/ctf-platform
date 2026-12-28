@@ -1,4 +1,6 @@
 import os
+import warnings
+from pathlib import Path
 
 DATABASE_URL = os.environ.get("PLATFORM_DATABASE_URL", "sqlite:///./platform.db")
 
@@ -8,15 +10,41 @@ DATABASE_URL = os.environ.get("PLATFORM_DATABASE_URL", "sqlite:///./platform.db"
 ORCHESTRATOR_URL = os.environ.get("PLATFORM_ORCHESTRATOR_URL", "http://127.0.0.1:9100")
 ORCHESTRATOR_AUTH_TOKEN = os.environ.get("PLATFORM_ORCHESTRATOR_AUTH_TOKEN")  # None = no auth header sent
 
-SESSION_SECRET = os.environ.get("PLATFORM_SESSION_SECRET", "dev-only-insecure-secret-change-me")
-SESSION_COOKIE_NAME = "ctf_platform_session"
-
 # "development" or "production" -- gates every HTTPS-only behavior below
 # (HSTS, the Secure cookie flag, and disabling the auto-generated API
 # docs). Defaults to "production" so the safe behavior is what you get
 # if you forget to set this, not the other way around -- local dev must
 # explicitly opt out by setting APP_ENV=development.
-APP_ENV = os.environ.get("APP_ENV", "production")
+_APP_ENV_ALIASES = {
+    "": "production",
+    "production": "production",
+    "prod": "production",
+    "development": "development",
+    "dev": "development",
+}
+_raw_app_env = os.environ.get("APP_ENV", "production").strip().lower()
+try:
+    APP_ENV = _APP_ENV_ALIASES[_raw_app_env]
+except KeyError:
+    raise ValueError(
+        f"Invalid APP_ENV {_raw_app_env!r}: expected 'production'/'prod' or 'development'/'dev'"
+    ) from None
+
+SESSION_SECRET = os.environ.get("PLATFORM_SESSION_SECRET", "")
+if not SESSION_SECRET:
+    if APP_ENV != "development":
+        raise RuntimeError(
+            "PLATFORM_SESSION_SECRET is not set -- required outside development; "
+            "set a strong random secret (e.g. `openssl rand -hex 32`)"
+        )
+    warnings.warn(
+        "PLATFORM_SESSION_SECRET is not set; using insecure development fallback -- "
+        "set a strong random secret outside local development",
+        UserWarning,
+        stacklevel=2,
+    )
+    SESSION_SECRET = "dev-only-insecure-secret-change-me"
+SESSION_COOKIE_NAME = "ctf_platform_session"
 
 # First admin account, bootstrapped at startup if the Admin table is
 # empty -- no public admin-registration endpoint exists anywhere.
@@ -46,8 +74,7 @@ RECONCILIATION_INTERVAL_SECONDS = int(os.environ.get("PLATFORM_RECONCILIATION_IN
 INSTANCE_STALENESS_SECONDS = int(os.environ.get("PLATFORM_INSTANCE_STALENESS_SECONDS", "30"))
 
 # Where uploaded banner/icon images (event + per-box) are saved --
-# relative to the working directory, matching main.py's own
-# StaticFiles(directory="app/static") convention (both assume the app
-# is run from the repo root, same as every uvicorn command in SETUP.md).
-UPLOADS_DIR = os.environ.get("PLATFORM_UPLOADS_DIR", "app/static/uploads")
+# anchored to this file (not the CWD) so it lands under main.py's
+# /static mount wherever the app is launched from; env override unchanged.
+UPLOADS_DIR = os.environ.get("PLATFORM_UPLOADS_DIR", Path(__file__).resolve().parent / "static" / "uploads")
 UPLOADS_URL_PREFIX = "/static/uploads"

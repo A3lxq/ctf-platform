@@ -6,13 +6,27 @@ hardcoded event name, boxes_catalog.py's static display names, or the
 raw box_id for a freshly-uploaded custom box)."""
 import os
 import uuid
+from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from .. import boxes_catalog, config, models
 
-_ALLOWED_IMAGE_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
-_MAX_IMAGE_BYTES = 5 * 1024 * 1024
+_ALLOWED_IMAGE_TYPES = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "image/gif": ".gif",
+    "image/webp": ".webp",
+    "image/x-icon": ".ico",
+}
+_CONTENT_TYPE_ALIASES = {
+    "image/jpg": "image/jpeg",
+    "image/vnd.microsoft.icon": "image/x-icon",
+    "image/ico": "image/x-icon",
+    "image/x-ico": "image/x-icon",
+}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+_MAX_IMAGE_BYTES = MAX_IMAGE_BYTES
 
 
 class SettingsServiceError(Exception):
@@ -47,15 +61,59 @@ def update_event_settings(db: Session, name: str | None, description: str | None
     return row
 
 
+def _normalize_content_type(content_type: str | None) -> str:
+    normalized = (content_type or "").split(";")[0].strip().lower()
+    return _CONTENT_TYPE_ALIASES.get(normalized, normalized)
+
+
+def _matches_image_magic(content_type: str, data: bytes) -> bool:
+    if content_type == "image/png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if content_type == "image/jpeg":
+        return data.startswith(b"\xff\xd8\xff")
+    if content_type == "image/gif":
+        return data.startswith((b"GIF87a", b"GIF89a"))
+    if content_type == "image/webp":
+        return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    if content_type == "image/x-icon":
+        return data.startswith(b"\x00\x00\x01\x00")
+    return False
+
+
+def _delete_previous_banner(previous_path: str | None) -> None:
+    """Best-effort removal of a replaced banner, confined to the
+    uploads dir: symlinks and paths resolving outside it are refused."""
+    if not previous_path:
+        return
+    try:
+        uploads_dir = Path(config.UPLOADS_DIR).resolve()
+        candidate = uploads_dir / previous_path
+        if candidate.is_symlink():
+            return
+        target = candidate.resolve()
+        if not target.is_relative_to(uploads_dir):
+            return
+        target.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def _save_uploaded_image(content_type: str, data: bytes) -> str:
     """Validates and saves an uploaded banner/icon image, returns the
     filename (relative to config.UPLOADS_DIR) to store in a
     banner_path column."""
-    if content_type not in _ALLOWED_IMAGE_TYPES:
-        raise SettingsServiceError(400, f"unsupported image type {content_type!r} -- use PNG, JPEG, or WebP")
-    if len(data) > _MAX_IMAGE_BYTES:
-        raise SettingsServiceError(400, f"image too large ({len(data)} bytes, max {_MAX_IMAGE_BYTES})")
-    filename = f"{uuid.uuid4().hex}{_ALLOWED_IMAGE_TYPES[content_type]}"
+    normalized = _normalize_content_type(content_type)
+    if normalized not in _ALLOWED_IMAGE_TYPES:
+        raise SettingsServiceError(
+            400, f"unsupported image type {content_type!r} -- use PNG, JPEG, GIF, WebP, or ICO"
+        )
+    if len(data) > MAX_IMAGE_BYTES:
+        raise SettingsServiceError(400, f"image too large ({len(data)} bytes, max {MAX_IMAGE_BYTES})")
+    if not _matches_image_magic(normalized, data):
+        raise SettingsServiceError(
+            400, f"image content does not match declared type {normalized!r} -- magic bytes mismatch"
+        )
+    filename = f"{uuid.uuid4().hex}{_ALLOWED_IMAGE_TYPES[normalized]}"
     os.makedirs(config.UPLOADS_DIR, exist_ok=True)
     with open(os.path.join(config.UPLOADS_DIR, filename), "wb") as f:
         f.write(data)
@@ -65,9 +123,12 @@ def _save_uploaded_image(content_type: str, data: bytes) -> str:
 def set_event_banner(db: Session, content_type: str, data: bytes) -> models.EventSettings:
     filename = _save_uploaded_image(content_type, data)
     row = get_event_settings(db)
+    previous_path = row.banner_path
     row.banner_path = filename
     db.commit()
     db.refresh(row)
+    if previous_path and previous_path != filename:
+        _delete_previous_banner(previous_path)
     return row
 
 
@@ -97,9 +158,12 @@ def update_box_display(db: Session, box_id: str, display_name: str | None, descr
 
 def set_game_banner(db: Session, game: models.Game, content_type: str, data: bytes) -> models.Game:
     filename = _save_uploaded_image(content_type, data)
+    previous_path = game.banner_path
     game.banner_path = filename
     db.commit()
     db.refresh(game)
+    if previous_path and previous_path != filename:
+        _delete_previous_banner(previous_path)
     return game
 
 
@@ -109,6 +173,9 @@ def set_box_banner(db: Session, box_id: str, content_type: str, data: bytes) -> 
     if row is None:
         row = models.BoxDisplay(box_id=box_id)
         db.add(row)
+    previous_path = row.banner_path
     row.banner_path = filename
     db.commit()
+    if previous_path and previous_path != filename:
+        _delete_previous_banner(previous_path)
     return get_box_display(db, box_id)

@@ -102,6 +102,7 @@ EOF
 fi
 # shellcheck disable=SC1090
 source "$SECRETS_FILE"
+chmod 600 "$SECRETS_FILE"
 
 # 4b. Choose which backend new box instances deploy to. Asked once and
 # persisted in $SECRETS_FILE alongside everything else above; skipped
@@ -163,6 +164,11 @@ if [[ -z "${ORCHESTRATOR_DEFAULT_BACKEND:-}" || -n "$BACKEND_ARG" ]]; then
 fi
 echo "==> Backend: $ORCHESTRATOR_DEFAULT_BACKEND${ORCHESTRATOR_K8S_CONTEXT:+ (kubeconfig context: $ORCHESTRATOR_K8S_CONTEXT)}"
 
+# Rerun safety: stop any already-running pair first so new uvicorns
+# don't die on "address already in use" and the pidfile isn't left
+# pointing at dead processes. Best-effort on first run (nothing there).
+"$PLATFORM_ROOT/scripts/stop.sh" >/dev/null 2>&1 || true
+
 # 5. Start the orchestrator, then wait for it to answer.
 echo "==> Starting ctf-orchestrator on :9100"
 (
@@ -221,6 +227,11 @@ curl -s -o /dev/null http://127.0.0.1:9200/ || { echo "ctf-platform did not come
 # final summary below -- the one place the generated admin password
 # gets printed. Seeding is a convenience, not core to "the platform
 # is up," so it warns and continues rather than blocking that.
+# The fail-closed config (app/config.py) requires PLATFORM_SESSION_SECRET
+# in the process environment; `source` above only sets unexported shell
+# vars, so seed subprocesses import app.config and crash with RuntimeError
+# unless we export here (the uvicorn launches pass their own inline env).
+export PLATFORM_SESSION_SECRET PLATFORM_ORCHESTRATOR_AUTH_TOKEN PLATFORM_ADMIN_USERNAME PLATFORM_ADMIN_PASSWORD APP_ENV="${APP_ENV:-development}"
 echo "==> Seeding Domain Zero Directory / Cloudbreak Pipeline games"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_new_games.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_new_games.py)"
@@ -255,7 +266,14 @@ echo "==> Setting VM-only box descriptions (download/import instructions)"
 (cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_vm_only_descriptions.py) \
     || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_vm_only_descriptions.py)"
 
-# 8. Start the games that have each individually cleared their own
+# 8. Seed Afterimage game (added by the latest catalog pull; every other
+# seed script is wired here but this one was missed -- fresh installs
+# otherwise silently get no Afterimage game). Idempotent, DRAFT only.
+echo "==> Seeding Afterimage game"
+(cd "$PLATFORM_ROOT" && "$PLATFORM_ROOT/.venv/bin/python3" scripts/seed_afterimage.py) \
+    || echo "    (warning: seeding failed -- rerun manually with: cd $PLATFORM_ROOT && .venv/bin/python3 scripts/seed_afterimage.py)"
+
+# 9. Start the games that have each individually cleared their own
 # full live-exploitation verification sweep (every box genuinely
 # exploited, never read off disk) plus this platform's own regression
 # suite -- see start_verified_games.py's own docstring. Idempotent,

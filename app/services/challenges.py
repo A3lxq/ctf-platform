@@ -13,6 +13,10 @@ def create_challenge(
 ) -> models.Challenge:
     if not boxes_catalog.is_known_box_id(box_id):
         raise ChallengeServiceError(f"unknown box_id {box_id!r} -- not in the orchestrator's box catalog")
+    if box_id in boxes_catalog.BOXES and flag_number > boxes_catalog.BOXES[box_id].max_flag_number:
+        raise ChallengeServiceError(
+            f"flag_number {flag_number} exceeds {box_id}'s max_flag_number {boxes_catalog.BOXES[box_id].max_flag_number}"
+        )
 
     existing = db.execute(
         select(models.Challenge).where(

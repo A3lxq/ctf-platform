@@ -13,7 +13,11 @@ function challengesApp(gameId) {
     flashState: {},
     loading: true,
     noGame: false,
+    error: null,
     selectedBoxId: null,
+    renewing: {},
+    stopping: {},
+    submitting: {},
     // Deploy state per box_id: { messageIndex, intervalId }. A plain
     // start/stop call gives no real progress from the server -- this
     // is staged, reassuring status text cycling on a timer (same spirit
@@ -36,6 +40,7 @@ function challengesApp(gameId) {
       try { this.viewMode = localStorage.getItem('challengesViewMode') || 'list'; } catch (e) {}
       setInterval(() => { this.now = Date.now(); }, 1000);
       this.refresh();
+      setInterval(() => { if (!document.hidden) this.refresh(); }, 10000);
     },
     setViewMode(mode) {
       this.viewMode = mode;
@@ -57,15 +62,16 @@ function challengesApp(gameId) {
           if (inst.status !== 'destroyed') this.instances[inst.box_id] = inst;
         }
         this.loading = false;
-      }).catch(() => {});
+      }).catch(() => { this.loading = false; this.error = 'Could not load challenges.'; });
     },
     refreshBoxDisplay() {
       const boxIds = [...new Set(this.challenges.map(c => c.box_id))];
-      Promise.all(boxIds.map(id =>
-        fetch(`/api/boxes-display/${id}`).then(r => r.ok ? r.json() : null)
-      )).then(results => {
-        for (const r of results) if (r) this.boxDisplay[r.box_id] = r;
-      });
+      for (const id of boxIds) {
+        if (this.boxDisplay[id]) continue;  // cache: don't refetch on every poll/submit
+        fetch(`/api/boxes-display/${id}`).then(r => r.ok ? r.json() : null).then(r => {
+          if (r) this.boxDisplay[r.box_id] = r;
+        });
+      }
     },
     boxTitle(boxId) {
       return (this.boxDisplay[boxId] && this.boxDisplay[boxId].display_name) || boxId;
@@ -105,6 +111,13 @@ function challengesApp(gameId) {
       const remaining = new Date(expiresAt).getTime() - this.now;
       return remaining > 0 && remaining <= 5 * 60000;
     },
+    statusDisplay(inst) {
+      // An instance whose expires_at has passed is expired even if the
+      // local cache hasn't been re-synced yet (reconciliation runs
+      // every ~60s). Show expired so the player isn't misled.
+      if (new Date(inst.expires_at).getTime() <= this.now) return 'expired';
+      return inst.status;
+    },
     copyText(text) {
       // navigator.clipboard requires a secure context (HTTPS/localhost)
       // -- on a plain-HTTP origin it's simply undefined in most
@@ -143,40 +156,59 @@ function challengesApp(gameId) {
       }
     },
     start(boxId) {
+      if (this.starting[boxId]) return;  // double-click guard
+      const startTime = Date.now();
       const intervalId = setInterval(() => {
         const s = this.starting[boxId];
         if (!s) return;
         s.messageIndex = Math.min(s.messageIndex + 1, this.deployMessages.length - 1);
       }, 6000);
-      this.starting[boxId] = { messageIndex: 0, intervalId };
+      this.starting[boxId] = { messageIndex: 0, intervalId, startTime };
       fetch('/api/player/instances', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ box_id: boxId }),
       }).then(async r => {
         if (!r.ok) { const b = await r.json(); window.showToast(b.detail || 'failed to start instance'); }
+        else { window.showToast('Instance started', 'success'); }
         this.refresh();
-      }).finally(() => {
+      }).catch(() => { window.showToast('Could not start instance.'); }).finally(() => {
         clearInterval(intervalId);
         delete this.starting[boxId];
       });
     },
     renew(boxId) {
+      if (this.renewing[boxId]) return;
+      this.renewing[boxId] = true;
       fetch(`/api/player/instances/${boxId}/renew`, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ extra_minutes: 30 }),
       }).then(async r => {
         if (!r.ok) { const b = await r.json(); window.showToast(b.detail || 'failed to renew'); }
+        else { window.showToast('Renewed +30m', 'success'); }
         this.refresh();
-      });
+      }).catch(() => { window.showToast('Could not renew.'); }).finally(() => { delete this.renewing[boxId]; });
     },
     stop(boxId) {
-      fetch(`/api/player/instances/${boxId}`, { method: 'DELETE' }).then(() => this.refresh());
+      if (this.stopping[boxId]) return;
+      this.stopping[boxId] = true;
+      fetch(`/api/player/instances/${boxId}`, { method: 'DELETE' }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'failed to stop instance'); }
+        this.refresh();
+      }).catch(() => { window.showToast('Could not stop instance.'); }).finally(() => { delete this.stopping[boxId]; });
     },
     flash(id, kind) {
       this.flashState[id] = kind;
       setTimeout(() => { if (this.flashState[id] === kind) delete this.flashState[id]; }, 900);
     },
+    deployElapsed(boxId) {
+      const s = this.starting[boxId];
+      if (!s) return '';
+      const sec = Math.floor((Date.now() - s.startTime) / 1000);
+      return sec > 0 ? `(~${sec}s)` : '';
+    },
     submitFlag(c) {
+      if (this.submitting[c.id]) return;
+      this.submitting[c.id] = true;
       fetch('/api/player/submissions', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ challenge_id: c.id, value: this.flagInputs[c.id] || '' }),
@@ -187,7 +219,7 @@ function challengesApp(gameId) {
         else if (r.ok) { this.feedback[c.id] = 'Incorrect, try again.'; this.flash(c.id, 'incorrect'); }
         else { this.feedback[c.id] = body.detail || 'Submission failed.'; }
         this.refresh();
-      });
+      }).catch(() => { this.feedback[c.id] = 'Could not submit.'; }).finally(() => { delete this.submitting[c.id]; });
     },
   };
 }
@@ -203,6 +235,7 @@ function challengesApp(gameId) {
       <div class="skeleton skeleton-tier"></div>
     </div>
   </template>
+  <template x-if="error"><p class="error" role="alert" x-text="error"></p></template>
   <template x-if="!loading && noGame"><p>This game isn't running right now.</p></template>
 
   <div class="tier-view-toggle" x-show="!loading && !noGame">
@@ -214,46 +247,51 @@ function challengesApp(gameId) {
     </button>
   </div>
 
-  <div class="tier-ladder" x-show="!loading && !noGame && viewMode === 'list'">
-    <template x-for="tier in tiers" :key="tier.box_id">
-      <button type="button" class="tier-rung" :class="{ active: tier.box_id === selectedBoxId, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
-              @click="selectedBoxId = tier.box_id">
-        <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-thumb" alt="">
-        <span class="tier-badge" :class="'tier-badge-' + tier.tier" x-text="tier.tier"></span>
-        <span class="tier-box-title" x-text="boxTitle(tier.box_id)"></span>
-        <span class="tier-progress">
-          <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
-          <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
-        </span>
-      </button>
-    </template>
-  </div>
-
-  <div class="tier-grid" x-show="!loading && !noGame && viewMode === 'grid'">
-    <template x-for="tier in tiers" :key="tier.box_id">
-      <button type="button" class="tier-card" :class="{ active: tier.box_id === selectedBoxId, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
-              @click="selectedBoxId = tier.box_id">
-        <div class="tier-card-banner-wrap">
-          <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-card-banner" alt="">
-          <span class="banner-fallback" x-show="!tierBanner(tier.tier)" x-text="tier.tier.charAt(0).toUpperCase()"></span>
-          <span class="tier-card-tier-badge tier-badge" :class="'tier-badge-' + tier.tier" x-text="tier.tier"></span>
-          <span class="tier-card-name" x-text="boxTitle(tier.box_id)" :title="boxTitle(tier.box_id)"></span>
-        </div>
-        <div class="tier-card-body">
+  <template x-if="!loading && !noGame && viewMode === 'list'">
+    <div class="tier-ladder">
+      <template x-for="tier in tiers" :key="tier.box_id">
+        <button type="button" class="tier-rung" :class="{ active: tier.box_id === selectedBoxId, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
+                @click="selectedBoxId = tier.box_id">
+          <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-thumb" loading="lazy" alt="">
+          <span class="tier-badge" :class="'tier-badge-' + tier.tier" x-text="tier.tier"></span>
+          <span class="tier-box-title" x-text="boxTitle(tier.box_id)"></span>
           <span class="tier-progress">
             <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
             <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
           </span>
-        </div>
-      </button>
-    </template>
-  </div>
+        </button>
+      </template>
+    </div>
+  </template>
+
+  <template x-if="!loading && !noGame && viewMode === 'grid'">
+    <div class="tier-grid">
+      <template x-for="tier in tiers" :key="tier.box_id">
+        <button type="button" class="tier-card" :class="{ active: tier.box_id === selectedBoxId, 'tier-complete': tierSolved(tier) === tier.challenges.length }"
+                @click="selectedBoxId = tier.box_id">
+          <div class="tier-card-banner-wrap">
+            <img x-show="tierBanner(tier.tier)" :src="tierBanner(tier.tier)" class="tier-card-banner" loading="lazy" alt="">
+            <span class="banner-fallback" x-show="!tierBanner(tier.tier)" x-text="tier.tier.charAt(0).toUpperCase()"></span>
+            <span class="tier-card-tier-badge tier-badge" :class="'tier-badge-' + tier.tier" x-text="tier.tier"></span>
+            <span class="tier-card-name" x-text="boxTitle(tier.box_id)" :title="boxTitle(tier.box_id)"></span>
+          </div>
+          <div class="tier-card-body">
+            <span class="tier-progress">
+              <span class="progress-label" x-text="tierSolved(tier) + ' / ' + tier.challenges.length"></span>
+              <span class="progress-bar"><div class="progress-bar-fill" :style="`width: ${tier.challenges.length ? (tierSolved(tier) / tier.challenges.length * 100) : 0}%`"></div></span>
+            </span>
+          </div>
+        </button>
+      </template>
+    </div>
+  </template>
 
   <template x-if="selectedGroup">
     <section class="box-group">
       <img x-show="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].banner_url"
            :src="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].banner_url" class="box-banner" alt="">
       <h2 x-text="boxTitle(selectedGroup.box_id)"></h2>
+      <p x-text="instances[selectedGroup.box_id] ? '1 instance running' : 'No instance running yet'" class="mono"></p>
       <p class="challenge-desc" x-show="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].description"
          x-text="boxDisplay[selectedGroup.box_id] && boxDisplay[selectedGroup.box_id].description"></p>
       <div class="instance-panel">
@@ -261,6 +299,8 @@ function challengesApp(gameId) {
           <div class="deploy-status">
             <span class="spinner" aria-hidden="true"></span>
             <span x-text="deployMessages[starting[selectedGroup.box_id].messageIndex]"></span>
+            <span class="deploy-elapsed" x-text="deployElapsed(selectedGroup.box_id)"></span>
+            <span class="deploy-note" x-text="starting[selectedGroup.box_id].messageIndex < 2 ? 'First start can take a minute or two — keep this tab open.' : ''"></span>
           </div>
         </template>
         <template x-if="!starting[selectedGroup.box_id]">
@@ -268,35 +308,46 @@ function challengesApp(gameId) {
             <template x-if="instances[selectedGroup.box_id]">
               <div class="instance-info">
                 <div class="instance-row">
-                  <span class="status-badge" :class="'status-' + instances[selectedGroup.box_id].status" x-text="instances[selectedGroup.box_id].status"></span>
-                  <template x-if="instances[selectedGroup.box_id].status === 'running'">
-                    <span class="instance-addresses">
-                      <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
-                        <span class="instance-address">
-                          <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + (p.label || p.protocol) + ')'"></code>
-                          <button type="button" class="copy-btn" title="Copy address" @click="copyText(instances[selectedGroup.box_id].entry_host + ':' + p.host_port)">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                          </button>
-                        </span>
-                      </template>
-                    </span>
-                  </template>
-                </div>
-                <template x-if="instances[selectedGroup.box_id].status === 'running'">
-                  <div class="instance-row">
-                    <span class="countdown" :class="{ 'countdown-low': countdownLow(instances[selectedGroup.box_id].expires_at) }" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
-                    <button @click="renew(selectedGroup.box_id)">+30m</button>
-                    <button @click="stop(selectedGroup.box_id)">Stop</button>
+                  <template x-if="instances[selectedGroup.box_id]">
+                    <span class="status-badge" :class="'status-' + statusDisplay(instances[selectedGroup.box_id])" x-text="statusDisplay(instances[selectedGroup.box_id])"></span>
+                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'running'">
+                      <span class="instance-addresses">
+                        <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
+                          <span class="instance-address">
+                            <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + (p.label || p.protocol) + ')'"></code>
+                            <button type="button" class="copy-btn" aria-label="Copy address" @click="copyText(instances[selectedGroup.box_id].entry_host + ':' + p.host_port)">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            </button>
+                          </span>
+                        </template>
+                      </span>
+                    </template>
                   </div>
+                  <template x-if="instances[selectedGroup.box_id]">
+                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'running'">
+                      <div class="instance-row">
+                        <span class="countdown" :class="{ 'countdown-low': countdownLow(instances[selectedGroup.box_id].expires_at) }" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
+                        <button @click="renew(selectedGroup.box_id)" :disabled="renewing[selectedGroup.box_id]" x-text="renewing[selectedGroup.box_id] ? 'Renewing…' : '+30m'"></button>
+                        <button @click="stop(selectedGroup.box_id)" :disabled="stopping[selectedGroup.box_id]" x-text="stopping[selectedGroup.box_id] ? 'Stopping…' : 'Stop'"></button>
+                      </div>
+                    </template>
+                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'pending'">
+                      <div class="instance-row"><span class="feedback">Provisioning — instance is starting up…</span></div>
+                    </template>
+                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'error'">
+                      <div class="instance-row">
+                        <span class="feedback incorrect">Start failed — retry below.</span>
+                        <button @click="start(selectedGroup.box_id)" :disabled="starting[selectedGroup.box_id]" x-text="starting[selectedGroup.box_id] ? 'Starting…' : 'Retry start'"></button>
+                      </div>
+                    </template>
+                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'destroyed' || statusDisplay(instances[selectedGroup.box_id]) === 'expired'">
+                      <div class="instance-row"><span class="feedback">Expired — instance reaped. Start a new one below.</span></div>
+                    </template>
+                  </template>
                 </template>
-                <template x-if="instances[selectedGroup.box_id].status !== 'running'">
-                  <button @click="start(selectedGroup.box_id)">Retry start</button>
+                <template x-if="!instances[selectedGroup.box_id]">
+                  <button @click="start(selectedGroup.box_id)" :disabled="starting[selectedGroup.box_id]" x-text="starting[selectedGroup.box_id] ? 'Starting…' : 'Start instance'"></button>
                 </template>
-              </div>
-            </template>
-            <template x-if="!instances[selectedGroup.box_id]">
-              <button @click="start(selectedGroup.box_id)">Start instance</button>
-            </template>
           </div>
         </template>
       </div>
@@ -310,12 +361,12 @@ function challengesApp(gameId) {
             <p x-show="c.description" x-text="c.description" class="challenge-desc"></p>
             <template x-if="!c.solved">
               <form @submit.prevent="submitFlag(c)">
-                <input type="text" x-model="flagInputs[c.id]" placeholder="HLC{...}">
-                <button type="submit">Submit</button>
+                <input type="text" :id="'flag-' + c.id" x-model="flagInputs[c.id]" placeholder="HLC{...}" :aria-label="'Flag for ' + c.title" autocomplete="off" autocapitalize="none" spellcheck="false">
+                <button type="submit" :disabled="submitting[c.id]" x-text="submitting[c.id] ? 'Submitting…' : 'Submit'"></button>
               </form>
             </template>
             <template x-if="c.solved"><span class="solved-badge">&#x2713; Solved</span></template>
-            <p x-show="feedback[c.id]" x-text="feedback[c.id]" class="feedback"></p>
+            <p x-show="feedback[c.id]" x-text="feedback[c.id]" :class="'feedback ' + (feedback[c.id] && feedback[c.id].startsWith('Correct') ? 'correct' : feedback[c.id] && feedback[c.id].startsWith('Incorrect') ? 'incorrect' : '')" role="alert" aria-live="polite"></p>
           </li>
         </template>
       </ul>

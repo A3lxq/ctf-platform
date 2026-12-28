@@ -110,8 +110,19 @@ label { display: block; margin: 0.9rem 0; }
 input, select, textarea { display: block; width: 100%; padding: 0.55rem 0.65rem; margin-top: 0.3rem; box-sizing: border-box;
   background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 5px; font-size: 0.95rem; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+a:focus-visible, button:focus-visible, .tier-rung:focus-visible, .tier-card:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
 textarea { font-family: var(--font-mono); }
 button, a.button {
+  margin-top: 1rem; padding: 0.6rem 1.3rem; background: var(--accent); color: #fff; border: none;
+  border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 600; text-decoration: none; display: inline-block;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+button:disabled, a.button:disabled { opacity: 0.6; cursor: not-allowed; }
+button:hover, a.button:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(91, 140, 255, 0.28); }
   margin-top: 1rem; padding: 0.6rem 1.3rem; background: var(--accent); color: #fff; border: none;
   border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 600; text-decoration: none; display: inline-block;
   transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
@@ -129,6 +140,8 @@ a.button.secondary:hover, button.secondary:hover { box-shadow: none; border-colo
 .danger-button:disabled { background: var(--panel); color: var(--muted); border: 1px solid var(--border); cursor: not-allowed; opacity: 1; box-shadow: none; }
 .error { color: var(--bad); }
 .feedback { color: var(--muted); font-size: 0.9rem; }
+.feedback.correct { color: var(--good); font-weight: 600; }
+.feedback.incorrect { color: var(--bad); font-weight: 600; }
 
 form { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin: 0.9rem 0; }
 
@@ -461,7 +474,25 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
 @media (max-width: 700px) {
   .scoreboard-chart-wrap { display: none; }
   .scoreboard-layout table.scoreboard { flex: 1 1 100%; }
+  /* Tables wider than a phone (instances, teams, boxes, admin tables):
+     scroll horizontally instead of forcing page overflow. */
+  table { display: block; overflow-x: auto; max-width: 100%; }
+  td code { overflow-wrap: anywhere; }
+  /* Game grid: at 320px the 290px track min overflows -- clamp to fit. */
+  .game-grid { grid-template-columns: minmax(min(290px, 100%), 1fr); }
+  /* Tier rung: fixed progress bar + thumb + badge + title squeezes --
+     let it wrap instead of overflowing. */
+  .tier-rung { flex-wrap: wrap; }
+  .tier-rung .progress { width: 8rem; }
+  /* Header nav never wraps -- long event names + links squeeze badly. */
+  header .nav-links { flex-wrap: wrap; gap: 1rem; margin-top: 0.6rem; }
+  header .nav-who { display: block; margin-top: 0.4rem; margin-left: 0; }
+  /* Toasts anchored right can clip off a narrow screen. */
+  .toast-stack { left: 1rem; right: 1rem; }
 }
+/* Admin checkbox: the global block display on all inputs stretches it
+   into a full-width oddity -- inline-block restores it. */
+input[type=checkbox] { display: inline-block; width: auto; }
 
 /* Respect prefers-reduced-motion: every animation/transition this
    project uses is decorative (a pulse, a shimmer, a flash, a hover

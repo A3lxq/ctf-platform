@@ -1,4 +1,5 @@
 import csv
+import inspect
 import io
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -12,10 +13,100 @@ from ..services import challenges as challenges_service
 from ..services import games as games_service
 from ..services import instances as instances_service
 from ..services import scoreboard as scoreboard_service
+
+# Spreadsheet formula-injection guard: a cell the user controls (team
+# name) that a spreadsheet program treats as a formula when it starts
+# with =, +, -, @, or a leading tab/CR gets a leading apostrophe so it's
+# stored as literal text instead. Everything else passes through.
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_safe_cell(value) -> str:
+    text = "" if value is None else str(value)
+    if text.lstrip()[:1] in _FORMULA_PREFIXES or text[:1] in ("\t", "\r"):
+        return "'" + text
+    return text
+
+
+# Cap uploads before they land in memory: banner images (settings.py
+# re-checks the 5 MB cap and magic bytes, but only after a full read,
+# so we bound the read itself here), and the box tarball (orchestrator
+# does its own build-time validation, but we never forward an
+# unbounded body).
+_CHUNK = 1024 * 1024
+_MAX_BOX_TARBALL_BYTES = 200 * 1024 * 1024
+
+
+async def _read_upload_capped(upload: UploadFile, max_bytes: int) -> bytes:
+    """Read at most max_bytes+1 from an upload (chunked, never
+    accumulating more than max_bytes). The +1 lets callers detect
+    overflow from length alone."""
+    chunks = []
+    total = 0
+    while True:
+        remaining = max_bytes - total
+        if remaining <= 0:
+            break
+        chunk = await upload.read(min(_CHUNK, remaining + 1))
+        if not chunk:
+            break
+        # Starlette may ignore the size arg and return more than asked.
+        if len(chunk) > remaining + 1:
+            chunk = chunk[: remaining + 1]
+        chunks.append(chunk)
+        total += len(chunk)
+    data = b"".join(chunks)
+    if total > max_bytes:
+        raise HTTPException(status_code=413, detail="upload too large")
+    return data
 from ..services import settings as settings_service
 from ..services import teams as teams_service
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+_MAX_BOX_BYTES = 200 * 1024 * 1024
+MAX_BOX_BYTES = _MAX_BOX_BYTES
+
+
+def _csv_safe_cell(value):
+    """Neutralize spreadsheet formula injection: prefix "'" when the
+    (left-stripped) cell starts with =, +, -, or @, or the raw cell
+    starts with a tab or CR."""
+    if not isinstance(value, str):
+        return value
+    if value[:1] in ("\t", "\r") or value.lstrip()[:1] in ("=", "+", "-", "@"):
+        return "'" + value
+    return value
+
+
+async def _read_upload_capped(upload, max_bytes: int) -> bytes:
+    """Read at most max_bytes from an upload, in chunks, never
+    accumulating more than max_bytes. Callers pass limit+1 so an
+    over-limit upload is detectable by its returned length."""
+    chunks: list[bytes] = []
+    total = 0
+    try:
+        params = [p for p in inspect.signature(upload.read).parameters.values()
+                  if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD, p.VAR_POSITIONAL)]
+        accepts_size = True
+    except (TypeError, ValueError):
+        params, accepts_size = [], True
+    if params is not None and not accepts_size:
+        pass
+    # A read() with no positional parameter (some fakes) gets no size.
+    _accepts_size = accepts_size and bool(params) if params else accepts_size
+    while total < max_bytes:
+        remaining = max_bytes - total
+        chunk_size = min(64 * 1024, remaining)
+        result = upload.read(chunk_size) if _accepts_size else upload.read()
+        if inspect.isawaitable(result):
+            result = await result
+        if not result:
+            break
+        result = bytes(result[:remaining])
+        chunks.append(result)
+        total += len(result)
+    return b"".join(chunks)
 
 
 def _game_response(game: models.Game) -> schemas.GameResponse:
@@ -83,7 +174,7 @@ async def upload_game_banner(
     game = db.get(models.Game, game_id)
     if game is None:
         raise HTTPException(status_code=404, detail="game not found")
-    data = await image.read()
+    data = await _read_upload_capped(image, settings_service.MAX_IMAGE_BYTES)
     try:
         game = settings_service.set_game_banner(db, game, image.content_type, data)
     except settings_service.SettingsServiceError as e:
@@ -175,7 +266,15 @@ def export_results_csv(
     writer = csv.writer(buf)
     writer.writerow(["rank", "team_id", "team_name", "score", "last_solve_at"])
     for e in entries:
-        writer.writerow([e["rank"], e["team_id"], e["team_name"], e["score"], e["last_solve_at"] or ""])
+        writer.writerow(
+            [
+                _csv_safe_cell(e["rank"]),
+                _csv_safe_cell(e["team_id"]),
+                _csv_safe_cell(e["team_name"]),
+                _csv_safe_cell(e["score"]),
+                _csv_safe_cell(e["last_solve_at"] or ""),
+            ]
+        )
     buf.seek(0)
     filename = f"results-game-{game_id}.csv"
     return StreamingResponse(
@@ -291,7 +390,7 @@ async def upload_box(
     actual validate/extract/build/register pipeline and its security
     framing) -- this platform does no box-building itself, it has no
     Docker access at all by design."""
-    tarball = await context.read()
+    tarball = await _read_upload_capped(context, _MAX_BOX_TARBALL_BYTES)
     try:
         return orchestrator_client.upload_box(spec, tarball)
     except orchestrator_client.OrchestratorError as e:
@@ -324,7 +423,7 @@ async def upload_event_banner(
     admin: models.Admin = Depends(security.current_admin),
     db: Session = Depends(security.get_db),
 ):
-    data = await image.read()
+    data = await _read_upload_capped(image, settings_service.MAX_IMAGE_BYTES)
     try:
         row = settings_service.set_event_banner(db, image.content_type, data)
     except settings_service.SettingsServiceError as e:
@@ -365,7 +464,7 @@ async def upload_box_banner(
     admin: models.Admin = Depends(security.current_admin),
     db: Session = Depends(security.get_db),
 ):
-    data = await image.read()
+    data = await _read_upload_capped(image, settings_service.MAX_IMAGE_BYTES)
     try:
         result = settings_service.set_box_banner(db, box_id, image.content_type, data)
     except settings_service.SettingsServiceError as e:

@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Scoreboard{% endblock %}
 {% block content %}
+<script src="/static/scoreboard-chart.js"></script>
 <script>
 function scoreboardsApp() {
   return {
     ownTeamName: null,
+    error: null,
     init() {
       // Only a team session has a "own row" to highlight -- an admin
       // or logged-out visitor's /api/auth/me either 404s or returns a
@@ -13,7 +15,7 @@ function scoreboardsApp() {
         if (me && me.role === 'team') this.ownTeamName = me.name;
       }).catch(() => {});
       this.refresh();
-      setInterval(() => this.refresh(), 10000);
+      setInterval(() => { if (!document.hidden) this.refresh(); }, 10000);
     },
     // Same no-session-required endpoint the landing page's own teaser
     // uses (app/api/public.py) -- this is why one page here works for
@@ -36,7 +38,7 @@ function scoreboardsApp() {
           }
           ScoreboardChart.renderScoreboardSection(container, board, { ownTeamName: this.ownTeamName });
         }
-      }).catch(() => {});
+      }).catch(() => { this.loading = false; this.error = 'Could not load scoreboards.'; });
     },
     loading: true,
     empty: false,
@@ -46,7 +48,8 @@ function scoreboardsApp() {
 <div x-data="scoreboardsApp()">
   <h1>Scoreboard</h1>
   <template x-if="loading"><p>Loading...</p></template>
-  <template x-if="!loading && empty">
+  <template x-if="error"><p class="error" role="alert" x-text="error"></p></template>
+  <template x-if="!loading && !error && empty">
     <p class="no-games">No game is running right now.</p>
   </template>
   <div x-ref="scoreboards"></div>

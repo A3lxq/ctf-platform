@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -73,10 +74,11 @@ app.add_middleware(
     secret_key=config.SESSION_SECRET,
     session_cookie=config.SESSION_COOKIE_NAME,
     https_only=(config.APP_ENV == "production"),
+    same_site="lax",
 )
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(player.router)
 app.include_router(public.router)
 app.include_router(web_routes.router)
-app.mount("/static", StaticFiles(directory="app/static"), name="static")
+app.mount("/static", StaticFiles(directory=Path(__file__).resolve().parent / "static"), name="static")

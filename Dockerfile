@@ -1,7 +1,8 @@
 # Containerizes ctf-platform itself. No Docker-socket access needed at
 # all -- this process only ever talks to the orchestrator over plain
 # HTTP (PLATFORM_ORCHESTRATOR_URL), never touches Docker directly.
-FROM python:3.11-slim
+# Pin the floating python:3.11-slim tag to its bookworm variant.
+FROM python:3.11-slim-bookworm
 
 WORKDIR /app
 COPY requirements.txt .

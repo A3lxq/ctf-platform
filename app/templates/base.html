@@ -14,27 +14,27 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/alpinejs.min.js" defer></script>
-  <script src="/static/htmx.min.js"></script>
-  <script src="/static/scoreboard-chart.js"></script>
 </head>
 <body>
   <header
-    x-data="{ role: null, name: null, eventName: 'Halcyon Protocol',
+    x-data="{ role: null, name: null, eventName: 'Halcyon Protocol', roleLoaded: false,
       logout() {
         fetch('/api/auth/logout', { method: 'POST' }).then(() => window.location.href = '/');
       }
     }"
     x-init="
-      fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(me => {
-        if (me) { role = me.role; name = me.name || me.username; }
-      });
-      fetch('/api/settings').then(r => r.json()).then(s => { eventName = s.name; });
+      Promise.all([
+        fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(me => {
+          if (me) { role = me.role; name = me.name || me.username; }
+        }),
+        fetch('/api/settings').then(r => r.ok ? r.json() : { name: 'Halcyon Protocol' }).then(s => { eventName = s.name; })
+      ]).then(() => { roleLoaded = true; });
     "
   >
     <nav>
       <a href="/" class="brand" x-text="eventName"></a>
       <span class="nav-links">
-        <template x-if="role === 'team'">
+        <template x-if="roleLoaded && role === 'team'">
           <span>
             <a href="/games">Games</a>
             <a href="/scoreboards">Scoreboard</a>
@@ -42,7 +42,7 @@
             <a href="#" @click.prevent="logout()">Log out</a>
           </span>
         </template>
-        <template x-if="role === 'admin'">
+        <template x-if="roleLoaded && role === 'admin'">
           <span>
             <a href="/admin/games">Admin</a>
             <a href="/scoreboards">Scoreboard</a>
@@ -50,7 +50,7 @@
             <a href="#" @click.prevent="logout()">Log out</a>
           </span>
         </template>
-        <template x-if="!role">
+        <template x-if="roleLoaded && !role">
           <span>
             <a href="/scoreboards">Scoreboard</a>
             <a href="/login">Log in</a>
@@ -86,7 +86,7 @@
       }, 4000);
     };
   </script>
-  <div class="toast-stack" x-data="{}">
+  <div class="toast-stack" x-data="{}" role="status" aria-live="polite">
     <template x-for="t in $store.toasts.items" :key="t.id">
       <div class="toast" :class="'toast-' + t.type" x-text="t.message" @click="$store.toasts.items = $store.toasts.items.filter(x => x.id !== t.id)"></div>
     </template>

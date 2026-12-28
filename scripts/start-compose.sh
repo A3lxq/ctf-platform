@@ -19,7 +19,9 @@ if [[ ! -f "$ENV_FILE" ]]; then
         echo "    If players will connect from elsewhere, edit PUBLIC_ADDRESS in $ENV_FILE and rerun."
         PUBLIC_ADDRESS="127.0.0.1"
     fi
-    cat > "$ENV_FILE" <<EOF
+    (
+        umask 077
+        cat > "$ENV_FILE" <<EOF
 PUBLIC_ADDRESS=$PUBLIC_ADDRESS
 ORCHESTRATOR_AUTH_TOKEN=$(openssl rand -hex 32)
 ADMIN_USERNAME=admin
@@ -27,6 +29,8 @@ ADMIN_PASSWORD=$(openssl rand -hex 12)
 SESSION_SECRET=$(openssl rand -hex 32)
 ORCHESTRATOR_MAX_INSTANCES_PER_TEAM=4
 EOF
+    )
+    chmod 600 "$ENV_FILE"
 else
     echo "==> Found existing $ENV_FILE, reusing it"
 fi
@@ -56,6 +60,10 @@ echo "==> Seeding Bonus Crossovers (the two standalone bonus boxes, in their own
 docker compose exec -T platform python3 scripts/split_bonus_game.py
 echo "==> Setting grey-box starting-credential descriptions"
 docker compose exec -T platform python3 scripts/seed_greybox_descriptions.py
+echo "==> Setting VM-only box descriptions (download/import instructions)"
+docker compose exec -T platform python3 scripts/seed_vm_only_descriptions.py
+echo "==> Seeding Afterimage game"
+docker compose exec -T platform python3 scripts/seed_afterimage.py
 
 echo
 echo "================================================================"

@@ -704,9 +704,14 @@ def _live_only_box_ids() -> set[str]:
     from . import orchestrator_client
 
     try:
-        live_ids = {b["box_id"] for b in orchestrator_client.list_boxes()}
+        entries = orchestrator_client.list_boxes()
     except Exception:
         return set()
+    live_ids = set()
+    for b in entries or []:
+        box_id = b.get("box_id") if isinstance(b, dict) else None
+        if isinstance(box_id, str) and box_id:
+            live_ids.add(box_id)
     return live_ids - BOXES.keys()
 
 

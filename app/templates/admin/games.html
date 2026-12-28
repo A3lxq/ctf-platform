@@ -21,6 +21,11 @@ function adminApp() {
     boxDisplayEdits: {},
     eventSettings: { name: '', description: '' },
     eventBannerFile: null,
+    resetPasswords: {},
+    resetPasswordError: '',
+    boxDisplayEdits: {},
+    eventSettings: { name: '', description: '' },
+    eventBannerFile: null,
     init() {
       this.refreshGames();
       this.refreshTeams();
@@ -54,10 +59,11 @@ function adminApp() {
         body: JSON.stringify({ name: this.newGameName, description: this.newGameDescription || null }),
       }).then(async r => {
         if (!r.ok) { const b = await r.json(); window.showToast(b.detail); return; }
+        window.showToast('Game created', 'success');
         this.newGameName = '';
         this.newGameDescription = '';
         this.refreshGames();
-      });
+      }).catch(() => { window.showToast('Could not create game.'); });
     },
     toggleGameEdit(g) {
       if (!this.gameEdits[g.id]) {
@@ -83,10 +89,12 @@ function adminApp() {
         const form = new FormData();
         form.append('image', edit.bannerFile);
         return fetch(`/api/admin/games/${gameId}/banner`, { method: 'POST', body: form });
-      }).then(() => {
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'banner upload failed'); return; }
+        window.showToast('Game saved', 'success');
         edit.open = false;
         this.refreshGames();
-      }).catch(() => {});
+      }).catch(() => { window.showToast('Could not save game.'); });
     },
     deleteGame(gameId) {
       const edit = this.gameEdits[gameId];
@@ -104,13 +112,19 @@ function adminApp() {
     },
     startGame(id) {
       fetch(`/api/admin/games/${id}/start`, { method: 'POST' }).then(async r => {
-        if (!r.ok) { const b = await r.json(); window.showToast(b.detail); }
+        if (!r.ok) { const b = await r.json(); window.showToast(b.detail); return; }
+        window.showToast('Game started', 'success');
         this.refreshGames();
-      });
+      }).catch(() => { window.showToast('Could not start game.'); });
     },
     endGame(id) {
       if (!confirm('End this game? This tears down every active instance for its boxes.')) return;
-      fetch(`/api/admin/games/${id}/end`, { method: 'POST' }).then(() => { this.refreshGames(); this.refreshInstances(); });
+      fetch(`/api/admin/games/${id}/end`, { method: 'POST' }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'failed to end game'); return; }
+        window.showToast('Game ended', 'success');
+        this.refreshGames();
+        this.refreshInstances();
+      }).catch(() => { window.showToast('Could not end game.'); });
     },
     createChallenge() {
       fetch(`/api/admin/games/${this.selectedGameId}/challenges`, {
@@ -118,28 +132,52 @@ function adminApp() {
         body: JSON.stringify(this.newChallenge),
       }).then(async r => {
         if (!r.ok) { const b = await r.json(); window.showToast(b.detail); return; }
+        window.showToast('Challenge created', 'success');
         this.newChallenge = { box_id: '', flag_number: 1, title: '', points: 100, description: '' };
         this.selectGame(this.selectedGameId);
-      });
+      }).catch(() => { window.showToast('Could not create challenge.'); });
     },
     toggleDisabled(team) {
+      const willDisable = !team.disabled;
+      if (!confirm((willDisable ? 'Disable' : 'Enable') + ' team ' + team.name + '?')) return;
       fetch(`/api/admin/teams/${team.id}/disabled`, {
         method: 'PATCH', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ disabled: !team.disabled }),
-      }).then(() => this.refreshTeams());
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'failed to update team'); return; }
+        window.showToast(`Team \${willDisable ? 'disabled' : 'enabled'}`, 'success');
+        this.refreshTeams();
+      }).catch(() => { window.showToast('Could not update team.'); });
     },
     resetPassword(team) {
-      const pw = prompt(`New password for ${team.name} (min 8 chars):`);
-      if (!pw) return;
+      this.resetPasswords[team.id] = { newPassword: '', confirmPassword: '', error: '', busy: false };
+    },
+    cancelResetPassword(teamId) {
+      delete this.resetPasswords[teamId];
+    },
+    doResetPassword(team) {
+      const rp = this.resetPasswords[team.id];
+      if (!rp.newPassword || rp.newPassword.length < 8) { rp.error = 'Password must be at least 8 characters.'; return; }
+      if (rp.newPassword !== rp.confirmPassword) { rp.error = 'Passwords do not match.'; return; }
+      rp.busy = true;
+      rp.error = '';
       fetch(`/api/admin/teams/${team.id}/reset-password`, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ new_password: pw }),
+        body: JSON.stringify({ new_password: rp.newPassword }),
       }).then(async r => {
-        if (!r.ok) { const b = await r.json(); window.showToast(b.detail); }
-      });
+        if (!r.ok) { const b = await r.json().catch(() => ({})); rp.error = b.detail || 'failed to reset password'; rp.busy = false; return; }
+        window.showToast('Password reset for ' + team.name, 'success');
+        delete this.resetPasswords[team.id];
+        this.refreshTeams();
+      }).catch(() => { rp.error = 'Could not reset password.'; rp.busy = false; });
     },
     forceStop(instanceId) {
-      fetch(`/api/admin/instances/${instanceId}/force-stop`, { method: 'POST' }).then(() => this.refreshInstances());
+      if (!confirm('Force-stop this instance? It will be destroyed.')) return;
+      fetch(`/api/admin/instances/${instanceId}/force-stop`, { method: 'POST' }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'failed to stop instance'); return; }
+        window.showToast('Instance stopped', 'success');
+        this.refreshInstances();
+      }).catch(() => { window.showToast('Could not stop instance.'); });
     },
     refreshBoxes() {
       fetch('/api/admin/boxes').then(r => r.json()).then(boxes => { this.boxes = boxes; });
@@ -231,7 +269,11 @@ function adminApp() {
         const form = new FormData();
         form.append('image', edit.bannerFile);
         return fetch(`/api/admin/boxes/${boxId}/banner`, { method: 'POST', body: form });
-      }).then(() => { edit.open = false; });
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return; }
+        window.showToast('Box display saved', 'success');
+        edit.open = false;
+      }).catch(() => { window.showToast('Could not save box display.'); });
     },
     refreshEventSettings() {
       fetch('/api/admin/settings').then(r => r.json()).then(s => {
@@ -250,7 +292,11 @@ function adminApp() {
         const form = new FormData();
         form.append('image', this.eventBannerFile);
         return fetch('/api/admin/settings/banner', { method: 'POST', body: form });
-      }).then(() => { this.eventBannerFile = null; });
+      }).then(async r => {
+        if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return; }
+        window.showToast('Event settings saved', 'success');
+        this.eventBannerFile = null;
+      }).catch(() => { window.showToast('Could not save event settings.'); });
     },
   };
 }
@@ -370,7 +416,16 @@ function adminApp() {
             <td x-text="t.disabled ? 'disabled' : 'active'"></td>
             <td>
               <button @click="toggleDisabled(t)" x-text="t.disabled ? 'Enable' : 'Disable'"></button>
-              <button @click="resetPassword(t)">Reset password</button>
+              <template x-if="resetPasswords[t.id]">
+                <div class="reset-pw">
+                  <input type="password" placeholder="new password" x-model="resetPasswords[t.id].newPassword" :aria-label="'New password for ' + t.name" autocomplete="off" autocapitalize="none" spellcheck="false">
+                  <input type="password" placeholder="confirm" x-model="resetPasswords[t.id].confirmPassword" :aria-label="'Confirm new password for ' + t.name" autocomplete="off" autocapitalize="none" spellcheck="false">
+                  <template x-if="resetPasswords[t.id].error"><span class="error" role="alert" x-text="resetPasswords[t.id].error"></span></template>
+                  <button @click="doResetPassword(t)" :disabled="resetPasswords[t.id].busy" x-text="resetPasswords[t.id].busy ? 'Resetting…' : 'Set'"></button>
+                  <button @click="cancelResetPassword(t.id)" class="secondary">Cancel</button>
+                </div>
+              </template>
+              <template x-if="!resetPasswords[t.id]"><button @click="resetPassword(t)">Reset password</button></template>
             </td>
           </tr>
         </template>

@@ -133,7 +133,7 @@ function gamesListApp() {
     <template x-for="g in games" :key="g.id">
       <a class="game-card" :href="`/games/${g.id}/challenges`">
         <div class="game-card-banner-wrap">
-          <img x-show="g.banner_url" :src="g.banner_url" class="game-card-banner" alt="">
+          <img x-show="g.banner_url" :src="g.banner_url" class="game-card-banner" loading="lazy" alt="">
           <span class="banner-fallback" x-show="!g.banner_url" x-text="g.name.charAt(0).toUpperCase()"></span>
           <h3 x-text="g.name" :title="g.name"></h3>
         </div>

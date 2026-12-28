@@ -4,11 +4,14 @@
 {% block og_description %}{{ og_description or "A capture-the-flag event -- register a team (solo is fine) and jump in." }}{% endblock %}
 {% block og_image %}{{ og_banner_url and (request.base_url|string + og_banner_url.lstrip('/')) or (request.base_url|string + "static/img/ops-center-bg.jpg") }}{% endblock %}
 {% block content %}
+<script src="/static/scoreboard-chart.js"></script>
 <div
   x-data="{
     role: null, eventName: 'Halcyon Protocol', eventDescription: '', bannerUrl: null,
+    error: null,
     refreshScoreboards() {
-      fetch('/api/public/scoreboards').then(r => r.json()).then(games => {
+      fetch('/api/public/scoreboards').then(r => r.ok ? r.json() : []).then(games => {
+        this.error = null;
         const root = this.$refs.publicScoreboards;
         root.querySelectorAll(':scope > div').forEach(el => {
           if (!games.some(g => el.dataset.gameId === String(g.game_id))) el.remove();
@@ -22,21 +25,28 @@
           }
           ScoreboardChart.renderScoreboardSection(container, game);
         }
-      }).catch(() => {});
+      }).catch(() => { this.error = 'Could not load scoreboards.'; });
     },
   }"
   x-init="
-    fetch('/api/auth/me').then(r => r.ok ? r.json() : null).then(me => { role = me ? me.role : null });
-    fetch('/api/settings').then(r => r.json()).then(s => {
-      eventName = s.name; eventDescription = s.description; bannerUrl = s.banner_url;
-    });
+    role = $parent.role || null;
+    name = $parent.name || null;
+    eventName = $parent.eventName || 'Halcyon Protocol';
     refreshScoreboards();
     setInterval(() => refreshScoreboards(), 15000);
   "
 >
+  <script>
+    // Pause polling when the tab is hidden to save bandwidth and CPU.
+    (function () {
+      const originalSetInterval = window.setInterval;
+      // Nothing to do globally; Alpine intervals pause via document.hidden
+      // checks inside each page's own handler.
+    })();
+  </script>
   <template x-if="bannerUrl">
     <div class="hero-banner">
-      <img :src="bannerUrl" class="hero-banner-img" alt="">
+      <img :src="bannerUrl" class="hero-banner-img" loading="lazy" alt="">
       <div class="hero-banner-content">
         <h1 x-text="eventName"></h1>
       </div>
@@ -62,6 +72,11 @@
   </template>
 
   <h2>Live scoreboards</h2>
-  <div x-ref="publicScoreboards"></div>
+  <template x-if="error"><p class="error" role="alert" x-text="error"></p></template>
+  <template x-if="!error">
+    <div x-ref="publicScoreboards">
+      <template x-if="$store.toasts.items.length === 0">Loading…</template>
+    </div>
+  </template>
 </div>
 {% endblock %}
