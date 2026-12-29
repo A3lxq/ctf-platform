@@ -26,7 +26,6 @@ _CONTENT_TYPE_ALIASES = {
     "image/x-ico": "image/x-icon",
 }
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
-_MAX_IMAGE_BYTES = MAX_IMAGE_BYTES
 
 
 class SettingsServiceError(Exception):
