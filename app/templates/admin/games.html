@@ -595,7 +595,7 @@ function adminApp() {
     <form @submit.prevent="uploadBox()">
       <label>Box ID
         <input type="text" x-model="newBox.box_id" placeholder="my-custom-box"
-               pattern="[a-z0-9][a-z0-9-]{1,61}[a-z0-9]" required x-show="!advancedBoxMode">
+               pattern="[a-z0-9][a-z0-9-]{1,61}[a-z0-9]" :required="!advancedBoxMode" x-show="!advancedBoxMode">
       </label>
       <label>
         <input type="checkbox" x-model="advancedBoxMode"> Advanced (multi-host JSON spec)
