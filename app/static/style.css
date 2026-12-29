@@ -56,12 +56,14 @@ html { background: var(--bg); }
    front of it -- confirmed directly (sampled a margin pixel and got
    flat var(--bg), zero trace of the image). Putting it on body's own
    background entirely sidesteps that. background-attachment: fixed
-   keeps it from scrolling with the page. Genuinely visible, not a
-   faint texture -- every real content surface (header, form, table,
-   card) has its own opaque --panel/--panel-2 background already, so
-   legibility never depends on this staying dim; only a light
-   darkening is needed so body text sitting directly over it (not
-   over a panel) stays readable. */
+   keeps it from scrolling with the page. A light darkening was tried
+   first on the assumption every real content surface already has its
+   own opaque panel -- false on the admin dashboard specifically, which
+   has loose headers/labels/paragraphs between panels (confirmed in a
+   screenshot: "Teams", its search box, and the "No challenges yet"
+   message all sat low-contrast directly over the image). Darkened
+   enough that loose text anywhere on the page stays legible without
+   depending on a panel underneath it. */
 body {
   font-family: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, sans-serif;
   margin: 0;
@@ -76,13 +78,21 @@ body {
      cause). min-height only sets a floor -- no effect on taller pages. */
   min-height: 100vh;
   background:
-    linear-gradient(rgba(10, 12, 16, 0.38), rgba(10, 12, 16, 0.58)),
+    linear-gradient(rgba(10, 12, 16, 0.72), rgba(10, 12, 16, 0.85)),
     url('/static/img/ops-center-bg.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
+/* Plain <a> tags (login/register footer links, "All games", admin's
+   inline edit-name links) had no rule of their own, so they fell back to
+   the browser default blue/purple -- visibly clashing with this dark
+   theme (confirmed on /login, /register, /games/<id>, /admin/games). */
+a { color: var(--accent-2); }
+a:visited { color: var(--accent-2); }
+a:hover { color: var(--accent); }
+
 /* The max-width constraint lives on header's inner nav and on main --
    NOT on body -- so the header's own background can run full-bleed
    edge to edge (the HTB/THM/Group-IB top-bar pattern) while its
@@ -145,7 +155,12 @@ a.button.secondary:hover, button.secondary:hover { box-shadow: none; border-colo
 
 form { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin: 0.9rem 0; }
 
-table { width: 100%; border-collapse: collapse; margin: 0.9rem 0 1.75rem; }
+/* Bare <table> had no background of its own -- only form/.box-group did --
+   so on any page where body's photographic background shows through (every
+   page: body always carries it), admin's Games/Challenges/Teams/Instances/
+   Boxes tables rendered with the image bleeding through between rows,
+   hurting legibility (confirmed in a full-page screenshot). */
+table { width: 100%; border-collapse: collapse; margin: 0.9rem 0 1.75rem; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 th, td { text-align: left; padding: 0.65rem 0.7rem; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--font-mono); }
 td code { font-family: var(--font-mono); }

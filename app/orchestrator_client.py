@@ -3,9 +3,13 @@ platform ever provisions, renews, or destroys a team's box instances.
 Sync (httpx.Client, not AsyncClient) to match the rest of this app: every
 route handler here is a plain `def`, run in FastAPI's threadpool, not a
 coroutine, so there's nothing async to gain from an async client."""
+import logging
+
 import httpx
 
 from . import config
+
+logger = logging.getLogger(__name__)
 
 
 class OrchestratorError(Exception):
@@ -31,11 +35,22 @@ def _client(timeout: float = 60.0) -> httpx.Client:
 
 def _raise_for_error(resp: httpx.Response) -> None:
     if resp.status_code >= 400:
-        detail = resp.text
+        # This detail reaches players verbatim (instances_service wraps it
+        # as "orchestrator error: ..." and the player-facing toast shows it
+        # as-is -- confirmed by reading the full call chain). The
+        # orchestrator's *own* HTTPException detail is written for players
+        # to see and safe to forward, but an unhandled crash on its side
+        # returns raw text/HTML (a traceback, a proxy error page) that can
+        # leak internal hostnames, ports, or stack frames to a CTF player.
+        # Only forward a detail that came back as clean structured JSON;
+        # log the raw body server-side and fall back to a generic message.
         try:
-            detail = resp.json().get("detail", detail)
+            detail = resp.json().get("detail")
         except ValueError:
-            pass
+            detail = None
+        if not isinstance(detail, str):
+            logger.error("orchestrator returned %s with non-JSON body: %s", resp.status_code, resp.text)
+            detail = "orchestrator request failed"
         raise OrchestratorError(resp.status_code, detail)
 
 
