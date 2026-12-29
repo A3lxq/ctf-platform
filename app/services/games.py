@@ -15,19 +15,44 @@ def get_running_games(db: Session) -> list[models.Game]:
     return list(db.execute(select(models.Game).where(models.Game.status == models.GameStatus.RUNNING)).scalars())
 
 
-def create_game(db: Session, name: str, start_at=None, end_at=None, description: str | None = None) -> models.Game:
+def get_flag_prefix_for_box(db: Session, box_id: str) -> str:
+    """Every box_id in practice belongs to exactly one game (enforced
+    by convention, not a DB constraint -- see Challenge.box_id's own
+    comment), so the first match is the right one. Falls back to the
+    scheme's original prefix for a box not yet attached to any game's
+    challenge list, rather than failing a start request over it."""
+    prefix = db.execute(
+        select(models.Game.flag_prefix).join(models.Challenge).where(models.Challenge.box_id == box_id).limit(1)
+    ).scalar_one_or_none()
+    return prefix or "HLC"
+
+
+def create_game(
+    db: Session,
+    name: str,
+    start_at=None,
+    end_at=None,
+    description: str | None = None,
+    flag_prefix: str | None = None,
+) -> models.Game:
     game = models.Game(name=name, start_at=start_at, end_at=end_at, description=description)
+    if flag_prefix is not None:
+        game.flag_prefix = flag_prefix
     db.add(game)
     db.commit()
     db.refresh(game)
     return game
 
 
-def update_game(db: Session, game: models.Game, name: str | None, description: str | None) -> models.Game:
+def update_game(
+    db: Session, game: models.Game, name: str | None, description: str | None, flag_prefix: str | None = None
+) -> models.Game:
     if name is not None:
         game.name = name
     if description is not None:
         game.description = description
+    if flag_prefix is not None:
+        game.flag_prefix = flag_prefix
     db.commit()
     db.refresh(game)
     return game

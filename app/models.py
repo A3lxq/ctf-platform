@@ -119,6 +119,10 @@ class Game(Base):
     # config.UPLOADS_DIR, served through the existing /static mount).
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     banner_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Wraps every flag this game's boxes compute (see flags.py) -- not
+    # part of the HMAC input itself, so changing it never invalidates
+    # an already-recorded Solve, only what a player must type/paste.
+    flag_prefix: Mapped[str] = mapped_column(String(16), default="HLC", server_default="HLC")
     # Multiple games may be RUNNING at once -- no app-level invariant
     # here any more (removed; see services/games.py).
 

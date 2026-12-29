@@ -382,7 +382,7 @@ function challengesApp(gameId) {
             <p x-show="c.description" x-text="c.description" class="challenge-desc"></p>
             <template x-if="!c.solved">
               <form @submit.prevent="submitFlag(c)">
-                <input type="text" :id="'flag-' + c.id" x-model="flagInputs[c.id]" placeholder="HLC{...}" :aria-label="'Flag for ' + c.title" autocomplete="off" autocapitalize="none" spellcheck="false">
+                <input type="text" :id="'flag-' + c.id" x-model="flagInputs[c.id]" :placeholder="c.flag_prefix + '{...}'" :aria-label="'Flag for ' + c.title" autocomplete="off" autocapitalize="none" spellcheck="false">
                 <button type="submit" :disabled="!!submitting[c.id]" x-text="submitting[c.id] ? 'Submitting…' : 'Submit'"></button>
               </form>
             </template>

@@ -57,11 +57,13 @@ class GameCreateRequest(BaseModel):
     start_at: datetime | None = None
     end_at: datetime | None = None
     description: str | None = None
+    flag_prefix: str | None = Field(default=None, pattern=r"^[A-Z0-9_]{1,16}$")
 
 
 class GameUpdateRequest(BaseModel):
     name: str | None = None
     description: str | None = None
+    flag_prefix: str | None = Field(default=None, pattern=r"^[A-Z0-9_]{1,16}$")
 
 
 class GameDeleteRequest(BaseModel):
@@ -79,6 +81,7 @@ class GameResponse(BaseModel):
     created_at: datetime
     description: str | None
     banner_url: str | None
+    flag_prefix: str
 
     class Config:
         from_attributes = True
@@ -148,6 +151,7 @@ class ChallengeWithSolveResponse(BaseModel):
     description: str | None
     solved: bool
     tier: str
+    flag_prefix: str
 
 
 class SubmissionRequest(BaseModel):

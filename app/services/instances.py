@@ -171,9 +171,18 @@ def start_instance(db: Session, team: models.Team, box_id: str) -> models.TeamIn
             existing.status = models.TeamInstanceStatus.DESTROYED
             db.commit()
 
+    # Deferred import: games.py imports this module (instances_service)
+    # for its own end_game/delete_game teardown sweep, so importing it
+    # back at module level here would be circular.
+    from . import games as games_service
+
     try:
         remote = orchestrator_client.create_instance(
-            team.id, box_id, team.team_secret, backend=boxes_catalog.get_box_backend(box_id)
+            team.id,
+            box_id,
+            team.team_secret,
+            backend=boxes_catalog.get_box_backend(box_id),
+            flag_prefix=games_service.get_flag_prefix_for_box(db, box_id),
         )
     except orchestrator_client.OrchestratorError as e:
         if e.status_code == 429:

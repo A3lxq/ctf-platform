@@ -82,6 +82,7 @@ def list_challenges(
             description=c.description,
             solved=c.id in solved_ids,
             tier=boxes_catalog.get_box_tier(c.box_id),
+            flag_prefix=game.flag_prefix,
         )
         for c in challenges
     ]

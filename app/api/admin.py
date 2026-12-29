@@ -93,6 +93,7 @@ def _game_response(game: models.Game) -> schemas.GameResponse:
         created_at=game.created_at,
         description=game.description,
         banner_url=settings_service.banner_url(game.banner_path),
+        flag_prefix=game.flag_prefix,
     )
 
 
@@ -102,7 +103,9 @@ def create_game(
     admin: models.Admin = Depends(security.current_admin),
     db: Session = Depends(security.get_db),
 ):
-    return _game_response(games_service.create_game(db, req.name, req.start_at, req.end_at, req.description))
+    return _game_response(
+        games_service.create_game(db, req.name, req.start_at, req.end_at, req.description, req.flag_prefix)
+    )
 
 
 @router.get("/games", response_model=list[schemas.GameResponse])
@@ -120,7 +123,7 @@ def update_game(
     game = db.get(models.Game, game_id)
     if game is None:
         raise HTTPException(status_code=404, detail="game not found")
-    return _game_response(games_service.update_game(db, game, req.name, req.description))
+    return _game_response(games_service.update_game(db, game, req.name, req.description, req.flag_prefix))
 
 
 @router.delete("/games/{game_id}", status_code=204)

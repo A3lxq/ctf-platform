@@ -77,7 +77,12 @@ def _request(client: httpx.Client, method: str, url: str, **kwargs) -> httpx.Res
 
 
 def create_instance(
-    team_id: int, box_id: str, team_secret: str, ttl_minutes: int | None = None, backend: str | None = None
+    team_id: int,
+    box_id: str,
+    team_secret: str,
+    ttl_minutes: int | None = None,
+    backend: str | None = None,
+    flag_prefix: str | None = None,
 ) -> dict:
     # The orchestrator's own POST /instances blocks synchronously on the
     # full provision-then-wait-for-readiness pipeline for that one box --
@@ -101,6 +106,7 @@ def create_instance(
                 "team_secret": team_secret,
                 "ttl_minutes": ttl_minutes,
                 "backend": backend,
+                "flag_prefix": flag_prefix,
             },
         )
         _raise_for_error(resp)

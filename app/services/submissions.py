@@ -30,7 +30,7 @@ def submit_flag(db: Session, team: models.Team, challenge: models.Challenge, val
     if existing_solve is not None:
         raise SubmissionServiceError(409, "challenge already solved")
 
-    expected = flags.expected_flag(challenge.box_id, team.team_secret, challenge.flag_number)
+    expected = flags.expected_flag(challenge.game.flag_prefix, challenge.box_id, team.team_secret, challenge.flag_number)
     is_correct = hmac.compare_digest(value.strip(), expected)
 
     submission = models.Submission(
