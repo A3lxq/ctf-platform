@@ -11,6 +11,7 @@ function adminApp() {
     challenges: [],
     newGameName: '',
     newGameDescription: '',
+    newGameFlagPrefix: '',
     gameEdits: {},
     newChallenge: { box_id: '', flag_number: 1, title: '', points: 100, description: '' },
     boxes: [],
@@ -19,6 +20,22 @@ function adminApp() {
       const q = this.boxSearch.trim().toLowerCase();
       if (!q) return this.boxes;
       return this.boxes.filter((b) => b.box_id.toLowerCase().includes(q));
+    },
+    teamSearch: '',
+    filteredTeams() {
+      const q = this.teamSearch.trim().toLowerCase();
+      if (!q) return this.teams;
+      return this.teams.filter((t) => t.name.toLowerCase().includes(q));
+    },
+    instanceSearch: '',
+    filteredInstances() {
+      const q = this.instanceSearch.trim().toLowerCase();
+      if (!q) return this.instances;
+      return this.instances.filter((i) => i.team_name.toLowerCase().includes(q) || i.box_id.toLowerCase().includes(q));
+    },
+    selectedGameName() {
+      const g = this.games.find((g) => g.id === this.selectedGameId);
+      return g ? g.name : '';
     },
     advancedBoxMode: false,
     newBox: { box_id: '', hostName: 'web', ports: '80', advancedSpec: '', file: null, displayName: '', description: '', bannerFile: null },
@@ -61,19 +78,24 @@ function adminApp() {
       if (!this.newGameName.trim()) return;
       fetch('/api/admin/games', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ name: this.newGameName, description: this.newGameDescription || null }),
+        body: JSON.stringify({
+          name: this.newGameName, description: this.newGameDescription || null,
+          flag_prefix: this.newGameFlagPrefix.trim().toUpperCase() || null,
+        }),
       }).then(async r => {
         if (!r.ok) { const b = await r.json(); window.showToast(b.detail); return; }
         window.showToast('Game created', 'success');
         this.newGameName = '';
         this.newGameDescription = '';
+        this.newGameFlagPrefix = '';
         this.refreshGames();
       }).catch(() => { window.showToast('Could not create game.'); });
     },
     toggleGameEdit(g) {
       if (!this.gameEdits[g.id]) {
         this.gameEdits[g.id] = {
-          name: g.name, description: g.description || '', banner_url: g.banner_url, bannerFile: null, open: true,
+          name: g.name, description: g.description || '', flag_prefix: g.flag_prefix,
+          banner_url: g.banner_url, bannerFile: null, open: true,
           deleteConfirmText: '',
         };
       } else {
@@ -87,7 +109,10 @@ function adminApp() {
       const edit = this.gameEdits[gameId];
       fetch(`/api/admin/games/${gameId}`, {
         method: 'PUT', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ name: edit.name, description: edit.description }),
+        body: JSON.stringify({
+          name: edit.name, description: edit.description,
+          flag_prefix: edit.flag_prefix.trim().toUpperCase() || null,
+        }),
       }).then(async r => {
         if (!r.ok) { const b = await r.json().catch(() => ({})); window.showToast(b.detail || 'save failed'); return null; }
         if (!edit.bannerFile) return r;
@@ -369,6 +394,7 @@ function adminApp() {
     <form @submit.prevent="createGame()">
       <label>Name <input type="text" x-model="newGameName" placeholder="New game name"></label>
       <label>Description <textarea x-model="newGameDescription" rows="2" placeholder="Shown on the player's /games page"></textarea></label>
+      <label>Flag prefix <input type="text" x-model="newGameFlagPrefix" placeholder="HLC" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Letters, numbers, underscore only"></label>
       <button type="submit">Create game</button>
     </form>
     <table>
@@ -383,6 +409,10 @@ function adminApp() {
                   <img :src="gameEdits[g.id].banner_url" x-show="gameEdits[g.id].banner_url" style="max-height: 80px; display: block;" alt="">
                   <label>Name <input type="text" x-model="gameEdits[g.id].name"></label>
                   <label>Description <textarea x-model="gameEdits[g.id].description" rows="2"></textarea></label>
+                  <label>Flag prefix <input type="text" x-model="gameEdits[g.id].flag_prefix" maxlength="16" pattern="[A-Za-z0-9_]{1,16}" title="Letters, numbers, underscore only"></label>
+                  <p class="challenge-desc">Every flag a player submits for this game's boxes looks like
+                    <code x-text="gameEdits[g.id].flag_prefix + '{...}'"></code>. Changing it never invalidates
+                    an already-recorded solve -- only what a player must type for one not yet solved.</p>
                   <label>Banner <input type="file" accept=".png,.jpg,.jpeg,.webp" @change="onGameEditBannerFileChange(g.id, $event)"></label>
                   <button @click="saveGameEdit(g.id)">Save</button>
 
@@ -419,7 +449,7 @@ function adminApp() {
   </section>
 
   <section x-show="selectedGameId !== null">
-    <h2>Challenges <span x-show="selectedGameId">(game #<span x-text="selectedGameId"></span>)</span></h2>
+    <h2>Challenges <span x-show="selectedGameName()">(<span x-text="selectedGameName()"></span>)</span></h2>
     <p class="challenge-desc"><a href="/scoreboards">View live standings for every running game &rarr;</a></p>
     <form @submit.prevent="createChallenge()">
       <label>Box
@@ -442,7 +472,8 @@ function adminApp() {
       <label>Description <input type="text" x-model="newChallenge.description"></label>
       <button type="submit">Add challenge</button>
     </form>
-    <table>
+    <p class="challenge-desc" x-show="!challenges.length">No challenges yet -- add one above using the form.</p>
+    <table x-show="challenges.length">
       <thead><tr><th>Box</th><th>#</th><th>Title</th><th>Points</th><th></th></tr></thead>
       <tbody>
         <template x-for="c in challenges" :key="c.id">
@@ -471,10 +502,11 @@ function adminApp() {
 
   <section>
     <h2>Teams</h2>
+    <label>Search <input type="text" x-model="teamSearch" placeholder="Filter by team name&hellip;" aria-label="Filter teams by name"></label>
     <table>
       <thead><tr><th>Name</th><th>Status</th><th></th></tr></thead>
       <tbody>
-        <template x-for="t in teams" :key="t.id">
+        <template x-for="t in filteredTeams()" :key="t.id">
           <tr>
             <td x-text="t.name"></td>
             <td x-text="t.disabled ? 'disabled' : 'active'"></td>
@@ -499,16 +531,17 @@ function adminApp() {
 
   <section>
     <h2>Instances</h2>
+    <label>Search <input type="text" x-model="instanceSearch" placeholder="Filter by team or box ID&hellip;" aria-label="Filter instances by team or box ID"></label>
     <table>
       <thead><tr><th>Team</th><th>Box</th><th>Status</th><th>Entry</th><th></th></tr></thead>
       <tbody>
-        <template x-for="i in instances" :key="i.id">
+        <template x-for="i in filteredInstances()" :key="i.id">
           <tr>
             <td x-text="i.team_name"></td>
             <td class="mono" x-text="i.box_id"></td>
             <td><span class="status-badge" x-text="i.status"></span></td>
             <td><code x-show="i.status === 'running'" x-text="i.entry_host + ':' + i.entry_port"></code></td>
-            <td><button x-show="i.status !== 'destroyed'" @click="forceStop(i.id)">Force stop</button></td>
+            <td><button class="danger-button" x-show="i.status !== 'destroyed'" @click="forceStop(i.id)">Force stop</button></td>
           </tr>
         </template>
       </tbody>
