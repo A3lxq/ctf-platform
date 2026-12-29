@@ -68,8 +68,6 @@ LOGIN_RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("PLATFORM_LOGIN_RATE_LIMIT_
 
 PBKDF2_ITERATIONS = int(os.environ.get("PLATFORM_PBKDF2_ITERATIONS", "310000"))
 
-DEFAULT_INSTANCE_TTL_MINUTES = int(os.environ.get("PLATFORM_DEFAULT_INSTANCE_TTL_MINUTES", "120"))
-
 # How often the background sweep (reconciliation.py) re-syncs every
 # non-DESTROYED TeamInstance against the orchestrator's own authoritative
 # state -- catches an instance the orchestrator's own reaper destroyed
