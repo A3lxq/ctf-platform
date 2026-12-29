@@ -25,6 +25,12 @@ function scoreboardsApp() {
       fetch('/api/public/scoreboards').then(r => r.json()).then(boards => {
         this.loading = false;
         this.empty = boards.length === 0;
+        // Every running game's full chart+table renders on this one
+        // page, stacked -- with several games live at once that's a
+        // long scroll to find one in particular, so this jump list
+        // (just game_id/name, cheap to keep reactive) lets a visitor
+        // skip straight to it instead of scrolling past the others.
+        this.games = boards.map(b => ({ id: b.game_id, name: b.game_name }));
         const root = this.$refs.scoreboards;
         root.querySelectorAll(':scope > div').forEach(el => {
           if (!boards.some(b => el.dataset.gameId === String(b.game_id))) el.remove();
@@ -34,6 +40,7 @@ function scoreboardsApp() {
           if (!container) {
             container = document.createElement('div');
             container.dataset.gameId = board.game_id;
+            container.id = `game-${board.game_id}`;
             root.appendChild(container);
           }
           ScoreboardChart.renderScoreboardSection(container, board, { ownTeamName: this.ownTeamName });
@@ -42,6 +49,7 @@ function scoreboardsApp() {
     },
     loading: true,
     empty: false,
+    games: [],
   };
 }
 </script>
@@ -52,6 +60,11 @@ function scoreboardsApp() {
   <template x-if="!loading && !error && empty">
     <p class="no-games">No game is running right now.</p>
   </template>
+  <nav class="scoreboard-jump-nav" x-show="games.length > 1" aria-label="Jump to game">
+    <template x-for="g in games" :key="g.id">
+      <a :href="'#game-' + g.id" x-text="g.name"></a>
+    </template>
+  </nav>
   <div x-ref="scoreboards"></div>
 </div>
 {% endblock %}

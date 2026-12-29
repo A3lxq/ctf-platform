@@ -44,7 +44,13 @@
 
   // Builds the flat <table class="scoreboard"> -- always present, so
   // every value the graph shows is also reachable without hovering.
-  function buildTable(entries, ownTeamName) {
+  // `chartedCount` is how many of these entries (from the top) also
+  // have a line in the chart -- compute_timeline caps at top_n and
+  // iterates compute_scoreboard's own entries in order, so entries[i]
+  // and the chart's i-th series are the same team for i < chartedCount.
+  // Swatching only that prefix (never cycling SERIES_COLORS past it)
+  // avoids implying a color match for a team that isn't actually charted.
+  function buildTable(entries, ownTeamName, chartedCount) {
     const table = document.createElement("table");
     table.className = "scoreboard";
     const thead = document.createElement("thead");
@@ -59,18 +65,24 @@
       tr.appendChild(td);
       tbody.appendChild(tr);
     }
-    for (const e of entries) {
+    entries.forEach((e, i) => {
       const tr = document.createElement("tr");
       if (ownTeamName && e.team_name === ownTeamName) tr.className = "own-team";
       const rankTd = document.createElement("td");
       rankTd.textContent = e.rank;
       const nameTd = document.createElement("td");
-      nameTd.textContent = e.team_name; // textContent -- team names are untrusted data
+      if (i < chartedCount) {
+        const swatch = document.createElement("span");
+        swatch.className = "sc-rank-swatch";
+        swatch.style.background = SERIES_COLORS[i % SERIES_COLORS.length];
+        nameTd.appendChild(swatch);
+      }
+      nameTd.append(e.team_name); // textContent-equivalent append -- team names are untrusted data
       const scoreTd = document.createElement("td");
       scoreTd.textContent = fmtScore(e.score);
       tr.append(rankTd, nameTd, scoreTd);
       tbody.appendChild(tr);
-    }
+    });
     table.appendChild(tbody);
     return table;
   }
@@ -321,7 +333,7 @@
     const layout = document.createElement("div");
     layout.className = "scoreboard-layout";
     layout.appendChild(buildChart(game.timeline));
-    layout.appendChild(buildTable(game.entries, opts.ownTeamName));
+    layout.appendChild(buildTable(game.entries, opts.ownTeamName, game.timeline.length));
     root.appendChild(layout);
     container.appendChild(root);
   }
