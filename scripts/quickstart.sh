@@ -98,6 +98,11 @@ ORCHESTRATOR_AUTH_TOKEN=$(openssl rand -hex 32)
 PLATFORM_SESSION_SECRET=$(openssl rand -hex 32)
 PLATFORM_ADMIN_USERNAME=admin
 PLATFORM_ADMIN_PASSWORD=$(openssl rand -hex 12)
+
+# Uncomment only once a TLS-terminating reverse proxy (e.g. deploy/Caddyfile)
+# is already in front of :9200 -- otherwise logins silently stop persisting
+# (Secure-flagged cookies are dropped over plain HTTP). See SETUP.md section 4a.
+#APP_ENV=production
 EOF
 fi
 # shellcheck disable=SC1090

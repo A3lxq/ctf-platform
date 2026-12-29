@@ -28,6 +28,11 @@ ADMIN_USERNAME=admin
 ADMIN_PASSWORD=$(openssl rand -hex 12)
 SESSION_SECRET=$(openssl rand -hex 32)
 ORCHESTRATOR_MAX_INSTANCES_PER_TEAM=4
+
+# Uncomment only once a TLS-terminating reverse proxy (e.g. deploy/Caddyfile)
+# is already in front of :9200 -- otherwise logins silently stop persisting
+# (Secure-flagged cookies are dropped over plain HTTP). See SETUP.md section 6a.
+#APP_ENV=production
 EOF
     )
     chmod 600 "$ENV_FILE"
@@ -38,7 +43,7 @@ fi
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 
-echo "==> docker compose up -d --build (first run builds everything, including all 8 box images -- can take a while)"
+echo "==> docker compose up -d --build (first run builds everything, including every box image -- can take a while)"
 docker compose up -d --build
 
 echo "==> Waiting for ctf-platform to answer on :9200"
