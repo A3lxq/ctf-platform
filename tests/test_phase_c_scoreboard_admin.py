@@ -23,6 +23,12 @@ import requests
 BASE_URL = os.environ.get("PLATFORM_TEST_URL", "http://127.0.0.1:9200")
 ADMIN_USERNAME = os.environ.get("PLATFORM_ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("PLATFORM_ADMIN_PASSWORD", "testpass123")
+# Must track the orchestrator's own config.CONTAINER_NAME_PREFIX -- a test
+# stack using a different prefix (e.g. "tst-") needs this to match reality,
+# or _container_gone() below trivially returns True for the wrong reason
+# (the "ctf-"-named container never existed either way) instead of
+# actually verifying teardown destroyed the right one.
+CONTAINER_NAME_PREFIX = os.environ.get("ORCHESTRATOR_CONTAINER_PREFIX", "ctf-")
 
 _RUN_ID = pysecrets.token_hex(4)
 _FLAG_RE = re.compile(r"HLC\{[0-9a-f]{10}\}")
@@ -72,7 +78,7 @@ def _extract_flag(page_text: str) -> str:
 
 
 def _container_gone(box_id: str, team_id: int, service_name: str) -> bool:
-    name = f"ctf-{box_id}-{team_id}-{service_name}"
+    name = f"{CONTAINER_NAME_PREFIX}{box_id}-{team_id}-{service_name}"
     result = subprocess.run(["docker", "inspect", name], capture_output=True)
     return result.returncode != 0
 
@@ -273,3 +279,46 @@ def test_game_end_tears_down_instances_for_its_boxes():
     assert listing.status_code == 200, listing.text
     rows = {r["id"]: r for r in listing.json()}
     assert rows[instance_id]["status"] == "destroyed"
+
+
+def test_shared_flag_is_detected_and_still_reads_incorrect():
+    """P1.6: team B submitting team A's real flag must (a) read as
+    incorrect for B -- it's not B's own flag -- and (b) show up in the
+    admin flag-shares list naming both teams."""
+    admin = _admin_session()
+    _end_any_running_game(admin)
+
+    game = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-c-flagshare-{_RUN_ID}"})
+    game.raise_for_status()
+    game_id = game.json()["id"]
+    chal = admin.post(
+        f"{BASE_URL}/api/admin/games/{game_id}/challenges",
+        json={"box_id": "noob-orientation-server", "flag_number": 1, "title": "Welcome", "points": 50},
+    )
+    chal.raise_for_status()
+    challenge_id = chal.json()["id"]
+    assert admin.post(f"{BASE_URL}/api/admin/games/{game_id}/start").status_code == 200
+
+    session_a, team_a = _register(_team_name("flagshare-owner"), "flagshareownerpass1")
+    session_b, team_b = _register(_team_name("flagshare-copier"), "flagsharecopierpass1")
+    try:
+        inst_resp = session_a.post(f"{BASE_URL}/api/player/instances", json={"box_id": "noob-orientation-server"})
+        assert inst_resp.status_code == 200, inst_resp.text
+        inst = inst_resp.json()
+        page = requests.get(f"http://{inst['entry_host']}:{inst['entry_port']}/").text
+        flag_a = _extract_flag(page)
+
+        submit = session_b.post(f"{BASE_URL}/api/player/submissions", json={"challenge_id": challenge_id, "value": flag_a})
+        assert submit.status_code == 200, submit.text
+        assert submit.json()["correct"] is False
+
+        shares = admin.get(f"{BASE_URL}/api/admin/flag-shares")
+        assert shares.status_code == 200, shares.text
+        matches = [
+            s for s in shares.json()
+            if s["challenge_id"] == challenge_id and s["submitting_team_id"] == team_b["id"] and s["owning_team_id"] == team_a["id"]
+        ]
+        assert len(matches) == 1, shares.json()
+    finally:
+        session_a.delete(f"{BASE_URL}/api/player/instances/noob-orientation-server")
+        admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")

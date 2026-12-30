@@ -3,11 +3,13 @@ team's own solved/total), per-game challenge list and scoreboard,
 instance start/renew/stop (talks to the real orchestrator via
 orchestrator_client.py, through services/instances.py), and flag
 submission (pure local DB -- see services/submissions.py)."""
+import time
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import boxes_catalog, models, schemas, security
+from .. import boxes_catalog, config, models, schemas, security
 from ..services import games as games_service
 from ..services import instances as instances_service
 from ..services import scoreboard as scoreboard_service
@@ -15,6 +17,22 @@ from ..services import settings as settings_service
 from ..services import submissions as submissions_service
 
 router = APIRouter(prefix="/api/player", tags=["player"])
+
+# Per-team sliding window, same in-memory single-process pattern as
+# api/auth.py's register/login limiters -- a team_id key instead of an
+# IP, since this endpoint is already authenticated and several players
+# on one team legitimately share an IP (and must share the budget).
+_submit_attempts: dict[int, list[float]] = {}
+
+
+def _check_submit_rate_limit(team_id: int) -> None:
+    now = time.monotonic()
+    window_start = now - config.SUBMIT_RATE_LIMIT_WINDOW_SECONDS
+    attempts = [t for t in _submit_attempts.get(team_id, []) if t >= window_start]
+    if len(attempts) >= config.SUBMIT_RATE_LIMIT_MAX_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="too many submissions, try again later")
+    attempts.append(now)
+    _submit_attempts[team_id] = attempts
 
 
 def _solved_and_total(db: Session, team_id: int, game_id: int) -> tuple[int, int]:
@@ -144,6 +162,7 @@ def submit(
     team: models.Team = Depends(security.current_team),
     db: Session = Depends(security.get_db),
 ):
+    _check_submit_rate_limit(team.id)
     challenge = db.get(models.Challenge, req.challenge_id)
     if challenge is None:
         raise HTTPException(status_code=404, detail="challenge not found")

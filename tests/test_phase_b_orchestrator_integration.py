@@ -24,6 +24,9 @@ import time
 import requests
 
 BASE_URL = os.environ.get("PLATFORM_TEST_URL", "http://127.0.0.1:9200")
+# Must track the orchestrator's own config.CONTAINER_NAME_PREFIX -- see
+# test_phase_c_scoreboard_admin.py's identical constant for why.
+CONTAINER_NAME_PREFIX = os.environ.get("ORCHESTRATOR_CONTAINER_PREFIX", "ctf-")
 ADMIN_USERNAME = os.environ.get("PLATFORM_ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("PLATFORM_ADMIN_PASSWORD", "testpass123")
 
@@ -67,7 +70,7 @@ def _extract_flag(page_text: str) -> str:
 
 
 def _container_gone(box_id: str, team_id: int, service_name: str) -> bool:
-    name = f"ctf-{box_id}-{team_id}-{service_name}"
+    name = f"{CONTAINER_NAME_PREFIX}{box_id}-{team_id}-{service_name}"
     result = subprocess.run(["docker", "inspect", name], capture_output=True)
     return result.returncode != 0
 

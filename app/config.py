@@ -66,6 +66,12 @@ REGISTER_RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("PLATFORM_REGISTER_RATE_
 LOGIN_RATE_LIMIT_MAX_ATTEMPTS = int(os.environ.get("PLATFORM_LOGIN_RATE_LIMIT_MAX_ATTEMPTS", "10"))
 LOGIN_RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("PLATFORM_LOGIN_RATE_LIMIT_WINDOW_SECONDS", "600"))
 
+# Flag submission throttle (see api/player.py) -- only registration and
+# login had a limiter before this; a team scripting /api/player/submissions
+# could otherwise hammer it as fast as the HTTP stack allows.
+SUBMIT_RATE_LIMIT_MAX_ATTEMPTS = int(os.environ.get("PLATFORM_SUBMIT_RATE_LIMIT_MAX_ATTEMPTS", "10"))
+SUBMIT_RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("PLATFORM_SUBMIT_RATE_LIMIT_WINDOW_SECONDS", "60"))
+
 PBKDF2_ITERATIONS = int(os.environ.get("PLATFORM_PBKDF2_ITERATIONS", "310000"))
 
 # How often the background sweep (reconciliation.py) re-syncs every

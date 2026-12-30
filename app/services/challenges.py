@@ -63,8 +63,10 @@ def delete_challenge(db: Session, challenge: models.Challenge) -> None:
     if has_solve is not None:
         raise ChallengeServiceError("cannot delete a challenge that already has recorded solves")
     # SQLite FK enforcement is off in this app (see models.py/database
-    # setup), so stale Submission rows wouldn't error -- they'd just
-    # orphan. Clean them up explicitly instead of leaving dangling rows.
+    # setup), so stale Submission/FlagShare rows wouldn't error --
+    # they'd just orphan. Clean them up explicitly instead of leaving
+    # dangling rows.
+    db.execute(delete(models.FlagShare).where(models.FlagShare.challenge_id == challenge.id))
     db.execute(delete(models.Submission).where(models.Submission.challenge_id == challenge.id))
     db.delete(challenge)
     db.commit()

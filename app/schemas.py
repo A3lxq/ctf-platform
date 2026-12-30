@@ -262,3 +262,14 @@ class AdminInstanceResponse(BaseModel):
     def _label_ports(self) -> "AdminInstanceResponse":
         self.ports = boxes_catalog.label_ports(self.box_id, self.ports)
         return self
+
+
+class FlagShareResponse(BaseModel):
+    id: int
+    challenge_id: int
+    challenge_title: str
+    submitting_team_id: int
+    submitting_team_name: str
+    owning_team_id: int
+    owning_team_name: str
+    detected_at: datetime

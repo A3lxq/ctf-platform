@@ -376,6 +376,29 @@ def force_stop_instance(
     )
 
 
+@router.get("/flag-shares", response_model=list[schemas.FlagShareResponse])
+def list_flag_shares(admin: models.Admin = Depends(security.current_admin), db: Session = Depends(security.get_db)):
+    """P1.6: every detected case of a team submitting another team's
+    flag (see services/submissions.py's _detect_shared_flag). Purely
+    informational -- nothing here disables a team automatically."""
+    rows = list(db.execute(select(models.FlagShare).order_by(models.FlagShare.detected_at.desc())).scalars())
+    team_names = {t.id: t.name for t in db.execute(select(models.Team)).scalars()}
+    challenge_titles = {c.id: c.title for c in db.execute(select(models.Challenge)).scalars()}
+    return [
+        schemas.FlagShareResponse(
+            id=row.id,
+            challenge_id=row.challenge_id,
+            challenge_title=challenge_titles.get(row.challenge_id, "?"),
+            submitting_team_id=row.submitting_team_id,
+            submitting_team_name=team_names.get(row.submitting_team_id, "?"),
+            owning_team_id=row.owning_team_id,
+            owning_team_name=team_names.get(row.owning_team_id, "?"),
+            detected_at=row.detected_at,
+        )
+        for row in rows
+    ]
+
+
 @router.get("/boxes")
 def list_boxes(admin: models.Admin = Depends(security.current_admin)):
     """Pure passthrough to the orchestrator's own GET /boxes -- the full

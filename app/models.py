@@ -181,6 +181,24 @@ class Solve(Base):
     challenge: Mapped[Challenge] = relationship(back_populates="solves")
 
 
+class FlagShare(Base):
+    """Recorded when a wrong submission turns out to be the CORRECT
+    flag for some other team on the same challenge -- flags are
+    per-team unique (see flags.py), so this is strong evidence the
+    value was copied/shared rather than independently derived.
+    Detection never auto-disables anyone (see services/submissions.py);
+    this is purely visibility for an admin to act on manually."""
+
+    __tablename__ = "flag_shares"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    submission_id: Mapped[int] = mapped_column(Integer, ForeignKey("submissions.id"), index=True)
+    challenge_id: Mapped[int] = mapped_column(Integer, ForeignKey("challenges.id"), index=True)
+    submitting_team_id: Mapped[int] = mapped_column(Integer, ForeignKey("teams.id"), index=True)
+    owning_team_id: Mapped[int] = mapped_column(Integer, ForeignKey("teams.id"), index=True)
+    detected_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+
 class TeamInstance(Base):
     """Local cache mirroring orchestrator state. Not a hard unique
     constraint on (team_id, box_id) -- the orchestrator is already

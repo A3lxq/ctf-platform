@@ -229,3 +229,42 @@ def test_game_and_challenge_crud():
 def test_unauthenticated_requests_rejected():
     assert requests.get(f"{BASE_URL}/api/admin/teams").status_code == 401
     assert requests.get(f"{BASE_URL}/api/auth/me").status_code == 401
+
+
+def test_submission_rate_limit_is_per_team():
+    """P1.5: /api/player/submissions throttles a team that scripts it,
+    without affecting any other team -- a wrong-flag loop is enough to
+    exercise this, no real box/container needed."""
+    max_attempts = int(os.environ.get("PLATFORM_SUBMIT_RATE_LIMIT_MAX_ATTEMPTS", "10"))
+    admin = _admin_session()
+    game = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-ratelimit-game-{_RUN_ID}"})
+    assert game.status_code == 200, game.text
+    game_id = game.json()["id"]
+    try:
+        chal = admin.post(
+            f"{BASE_URL}/api/admin/games/{game_id}/challenges",
+            json={"box_id": "noob-orientation-server", "flag_number": 1, "title": "Welcome", "points": 50},
+        )
+        assert chal.status_code == 200, chal.text
+        challenge_id = chal.json()["id"]
+        assert admin.post(f"{BASE_URL}/api/admin/games/{game_id}/start").status_code == 200
+
+        reg_a = _register(_team_name("ratelimit-a"), "ratelimitpassword1")
+        assert reg_a.status_code == 200, reg_a.text
+        session_a = reg_a._session
+        reg_b = _register(_team_name("ratelimit-b"), "ratelimitpassword1")
+        assert reg_b.status_code == 200, reg_b.text
+        session_b = reg_b._session
+
+        for _ in range(max_attempts):
+            r = session_a.post(f"{BASE_URL}/api/player/submissions", json={"challenge_id": challenge_id, "value": "wrong"})
+            assert r.status_code == 200, r.text
+
+        blocked = session_a.post(f"{BASE_URL}/api/player/submissions", json={"challenge_id": challenge_id, "value": "wrong"})
+        assert blocked.status_code == 429, blocked.text
+        assert "detail" in blocked.json()
+
+        unaffected = session_b.post(f"{BASE_URL}/api/player/submissions", json={"challenge_id": challenge_id, "value": "wrong"})
+        assert unaffected.status_code == 200, unaffected.text
+    finally:
+        admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")

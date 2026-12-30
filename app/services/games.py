@@ -100,6 +100,7 @@ def delete_game(db: Session, game: models.Game) -> None:
     ]
     if challenge_ids:
         db.execute(delete(models.Solve).where(models.Solve.challenge_id.in_(challenge_ids)))
+        db.execute(delete(models.FlagShare).where(models.FlagShare.challenge_id.in_(challenge_ids)))
         db.execute(delete(models.Submission).where(models.Submission.challenge_id.in_(challenge_ids)))
     db.delete(game)
     db.commit()
