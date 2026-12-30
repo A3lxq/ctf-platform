@@ -29,16 +29,23 @@ def sweep_once() -> int:
             except orchestrator_client.OrchestratorError:
                 logger.exception("reconciliation: failed to fetch instance %s from orchestrator", row.id)
                 continue
-            if remote is None:
-                row.status = TeamInstanceStatus.DESTROYED
-            else:
-                row.status = TeamInstanceStatus(remote["status"])
-                row.entry_host = remote["entry_host"]
-                row.entry_port = remote["entry_port"]
-                row.ports = remote["ports"]
-                row.expires_at = datetime.fromisoformat(remote["expires_at"])
-            row.last_synced_at = utcnow()
-            synced += 1
+            try:
+                if remote is None:
+                    row.status = TeamInstanceStatus.DESTROYED
+                else:
+                    row.status = TeamInstanceStatus(remote["status"])
+                    row.entry_host = remote["entry_host"]
+                    row.entry_port = remote["entry_port"]
+                    row.ports = remote["ports"]
+                    row.expires_at = datetime.fromisoformat(remote["expires_at"])
+                row.last_synced_at = utcnow()
+                synced += 1
+            except Exception:
+                # A single malformed/unexpected response (e.g. a status
+                # value this version doesn't know about) must not abort
+                # db.commit() below for every OTHER row this sweep
+                # already processed correctly.
+                logger.exception("reconciliation: failed to apply remote state for instance %s", row.id)
         db.commit()
     finally:
         db.close()
