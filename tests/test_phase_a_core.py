@@ -268,3 +268,45 @@ def test_submission_rate_limit_is_per_team():
         assert unaffected.status_code == 200, unaffected.text
     finally:
         admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")
+
+
+def test_hidden_box_excluded_from_list_and_refused_at_start():
+    """P2.3: the admin hidden toggle on BoxDisplay removes a box's
+    challenges from the player-facing list and refuses a direct API
+    start for it, without touching any other box."""
+    admin = _admin_session()
+    game = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-hidden-game-{_RUN_ID}"})
+    assert game.status_code == 200, game.text
+    game_id = game.json()["id"]
+    try:
+        visible = admin.post(
+            f"{BASE_URL}/api/admin/games/{game_id}/challenges",
+            json={"box_id": "noob-orientation-server", "flag_number": 1, "title": "Visible", "points": 50},
+        )
+        assert visible.status_code == 200, visible.text
+        hidden_chal = admin.post(
+            f"{BASE_URL}/api/admin/games/{game_id}/challenges",
+            json={"box_id": "beginner-reading-room", "flag_number": 1, "title": "Hidden", "points": 50},
+        )
+        assert hidden_chal.status_code == 200, hidden_chal.text
+        assert admin.post(f"{BASE_URL}/api/admin/games/{game_id}/start").status_code == 200
+
+        toggled = admin.put(f"{BASE_URL}/api/admin/boxes/beginner-reading-room/display", json={"hidden": True})
+        assert toggled.status_code == 200, toggled.text
+        assert toggled.json()["hidden"] is True
+
+        reg = _register(_team_name("hiddenbox"), "hiddenboxpassword1")
+        assert reg.status_code == 200, reg.text
+        session = reg._session
+
+        listing = session.get(f"{BASE_URL}/api/player/games/{game_id}/challenges")
+        assert listing.status_code == 200, listing.text
+        box_ids = {c["box_id"] for c in listing.json()}
+        assert "noob-orientation-server" in box_ids
+        assert "beginner-reading-room" not in box_ids
+
+        blocked = session.post(f"{BASE_URL}/api/player/instances", json={"box_id": "beginner-reading-room"})
+        assert blocked.status_code == 404, blocked.text
+    finally:
+        admin.put(f"{BASE_URL}/api/admin/boxes/beginner-reading-room/display", json={"hidden": False})
+        admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")

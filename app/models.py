@@ -257,6 +257,10 @@ class BoxDisplay(Base):
     display_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     banner_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # P2.3: left out of player-facing challenge lists and refused at
+    # start (see api/player.py) -- e.g. a k8s-only box on a host with
+    # no cluster, or anything not ready to show players yet.
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
 
 _engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False} if config.DATABASE_URL.startswith("sqlite") else {})

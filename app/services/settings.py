@@ -139,10 +139,18 @@ def get_box_display(db: Session, box_id: str) -> dict:
         "display_name": (row.display_name if row and row.display_name else fallback_name),
         "description": row.description if row else None,
         "banner_path": row.banner_path if row else None,
+        "hidden": row.hidden if row else False,
     }
 
 
-def update_box_display(db: Session, box_id: str, display_name: str | None, description: str | None) -> dict:
+def is_box_hidden(db: Session, box_id: str) -> bool:
+    row = db.get(models.BoxDisplay, box_id)
+    return row.hidden if row else False
+
+
+def update_box_display(
+    db: Session, box_id: str, display_name: str | None, description: str | None, hidden: bool | None = None
+) -> dict:
     row = db.get(models.BoxDisplay, box_id)
     if row is None:
         row = models.BoxDisplay(box_id=box_id)
@@ -151,6 +159,8 @@ def update_box_display(db: Session, box_id: str, display_name: str | None, descr
         row.display_name = display_name
     if description is not None:
         row.description = description
+    if hidden is not None:
+        row.hidden = hidden
     db.commit()
     return get_box_display(db, box_id)
 

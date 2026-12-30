@@ -467,6 +467,7 @@ def _box_display_response(data: dict) -> schemas.BoxDisplayResponse:
         display_name=data["display_name"],
         description=data["description"],
         banner_url=settings_service.banner_url(data["banner_path"]),
+        hidden=data["hidden"],
     )
 
 
@@ -484,7 +485,9 @@ def update_box_display(
     admin: models.Admin = Depends(security.current_admin),
     db: Session = Depends(security.get_db),
 ):
-    return _box_display_response(settings_service.update_box_display(db, box_id, req.display_name, req.description))
+    return _box_display_response(
+        settings_service.update_box_display(db, box_id, req.display_name, req.description, req.hidden)
+    )
 
 
 @router.post("/boxes/{box_id}/banner", response_model=schemas.BoxDisplayResponse)

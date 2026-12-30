@@ -238,11 +238,13 @@ class BoxDisplayResponse(BaseModel):
     display_name: str
     description: str | None
     banner_url: str | None
+    hidden: bool = False
 
 
 class BoxDisplayUpdateRequest(BaseModel):
     display_name: str | None = None
     description: str | None = None
+    hidden: bool | None = None
 
 
 class AdminInstanceResponse(BaseModel):

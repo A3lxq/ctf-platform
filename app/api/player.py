@@ -82,9 +82,14 @@ def list_challenges(
     game_id: int, team: models.Team = Depends(security.current_team), db: Session = Depends(security.get_db)
 ):
     game = _get_running_game_or_404(db, game_id)
-    challenges = list(
-        db.execute(select(models.Challenge).where(models.Challenge.game_id == game.id)).scalars()
-    )
+    hidden_box_ids = {
+        row.box_id for row in db.execute(select(models.BoxDisplay).where(models.BoxDisplay.hidden)).scalars()
+    }
+    challenges = [
+        c
+        for c in db.execute(select(models.Challenge).where(models.Challenge.game_id == game.id)).scalars()
+        if c.box_id not in hidden_box_ids
+    ]
     solved_ids = {
         s.challenge_id
         for s in db.execute(select(models.Solve).where(models.Solve.team_id == team.id)).scalars()
@@ -126,6 +131,8 @@ def start_instance(
     db: Session = Depends(security.get_db),
 ):
     if not boxes_catalog.is_known_box_id(req.box_id):
+        raise HTTPException(status_code=404, detail="unknown box_id")
+    if settings_service.is_box_hidden(db, req.box_id):
         raise HTTPException(status_code=404, detail="unknown box_id")
     try:
         return instances_service.start_instance(db, team, req.box_id)
