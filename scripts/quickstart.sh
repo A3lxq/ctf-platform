@@ -169,6 +169,43 @@ if [[ -z "${ORCHESTRATOR_DEFAULT_BACKEND:-}" || -n "$BACKEND_ARG" ]]; then
 fi
 echo "==> Backend: $ORCHESTRATOR_DEFAULT_BACKEND${ORCHESTRATOR_K8S_CONTEXT:+ (kubeconfig context: $ORCHESTRATOR_K8S_CONTEXT)}"
 
+# 4c. Generate deploy.env for each repo, the one piece SETUP.md's move
+# to systemd (6c) used to ask you to hand-assemble yourself from
+# .quickstart-secrets. Same "generate once, never overwrite" rule as
+# $SECRETS_FILE above -- if you've since hand-edited either file (a
+# real PUBLIC_ADDRESS, a Kubernetes backend you reconfigured), rerunning
+# this script must not clobber it.
+if [[ ! -f "$ORCHESTRATOR_ROOT/deploy.env" ]]; then
+    echo "==> Generating $ORCHESTRATOR_ROOT/deploy.env"
+    {
+        echo "ORCHESTRATOR_AUTH_TOKEN=$ORCHESTRATOR_AUTH_TOKEN"
+        echo "ORCHESTRATOR_PUBLIC_ADDRESS=$PUBLIC_ADDRESS"
+        echo "ORCHESTRATOR_DEFAULT_BACKEND=$ORCHESTRATOR_DEFAULT_BACKEND"
+        [[ -n "${ORCHESTRATOR_K8S_CONTEXT:-}" ]] && echo "ORCHESTRATOR_K8S_CONTEXT=$ORCHESTRATOR_K8S_CONTEXT"
+        [[ -n "${ORCHESTRATOR_K8S_POD_CIDR:-}" ]] && echo "ORCHESTRATOR_K8S_POD_CIDR=$ORCHESTRATOR_K8S_POD_CIDR"
+    } > "$ORCHESTRATOR_ROOT/deploy.env"
+    chmod 600 "$ORCHESTRATOR_ROOT/deploy.env"
+fi
+if [[ ! -f "$PLATFORM_ROOT/deploy.env" ]]; then
+    echo "==> Generating $PLATFORM_ROOT/deploy.env"
+    cat > "$PLATFORM_ROOT/deploy.env" <<EOF
+PLATFORM_ORCHESTRATOR_URL=http://127.0.0.1:9100
+PLATFORM_ORCHESTRATOR_AUTH_TOKEN=$ORCHESTRATOR_AUTH_TOKEN
+PLATFORM_SESSION_SECRET=$PLATFORM_SESSION_SECRET
+# Only used to bootstrap the first Admin row -- a no-op once one
+# already exists (see app/main.py:bootstrap_admin), so safe to leave.
+PLATFORM_ADMIN_USERNAME=$PLATFORM_ADMIN_USERNAME
+PLATFORM_ADMIN_PASSWORD=$PLATFORM_ADMIN_PASSWORD
+
+# Uncomment only once a TLS-terminating reverse proxy (deploy/Caddyfile,
+# or \`tailscale serve\` if you're staying Tailscale-only) is already in
+# front of :9200 -- otherwise logins silently stop persisting
+# (Secure-flagged cookies are dropped over plain HTTP). See SETUP.md 6a.
+#APP_ENV=production
+EOF
+    chmod 600 "$PLATFORM_ROOT/deploy.env"
+fi
+
 # Rerun safety: stop any already-running pair first so new uvicorns
 # don't die on "address already in use" and the pidfile isn't left
 # pointing at dead processes. Best-effort on first run (nothing there).

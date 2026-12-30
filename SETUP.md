@@ -156,8 +156,11 @@ docker compose --profile tls up -d
 - **Native path**: install the two systemd unit templates (one per
   repo) — `ctf-orchestrator/deploy/ctf-orchestrator.service` and
   `ctf-platform/deploy/ctf-platform.service`. Each has `<USER>`/path
-  placeholders to fill in, plus a `deploy.env` file you create
-  yourself (copy the variables already in `.quickstart-secrets`). Then:
+  placeholders to fill in. `quickstart.sh` already generated each
+  repo's `deploy.env` for you (once, on first run) — no need to
+  hand-copy anything from `.quickstart-secrets`; just uncomment
+  `APP_ENV=production` in `ctf-platform/deploy.env` once 6b's reverse
+  proxy is actually in front of :9200. Then:
   ```bash
   sudo cp ctf-orchestrator/deploy/ctf-orchestrator.service /etc/systemd/system/
   sudo cp ctf-platform/deploy/ctf-platform.service /etc/systemd/system/
