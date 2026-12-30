@@ -1,0 +1,12 @@
+# Template systemd unit for the weekly Docker/build-cache prune (PLAN
+# P2.5). See README.md in this directory for install steps. Replace
+# <USER> with your real value, or drop the User=/Group= lines entirely
+# to run as root (needed if your user isn't in the docker group).
+[Unit]
+Description=Weekly Docker disk hygiene (dangling images + old build cache)
+
+[Service]
+Type=oneshot
+User=<USER>
+Group=<USER>
+ExecStart=/usr/local/sbin/ctf-docker-prune.sh
