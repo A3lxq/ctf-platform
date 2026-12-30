@@ -183,7 +183,7 @@ echo "==> Starting ctf-orchestrator on :9100"
     ORCHESTRATOR_DEFAULT_BACKEND="$ORCHESTRATOR_DEFAULT_BACKEND" \
     ORCHESTRATOR_K8S_CONTEXT="${ORCHESTRATOR_K8S_CONTEXT:-}" \
     ORCHESTRATOR_K8S_POD_CIDR="${ORCHESTRATOR_K8S_POD_CIDR:-}" \
-    nohup "$ORCHESTRATOR_ROOT/.venv/bin/uvicorn" orchestrator.main:app --host 0.0.0.0 --port 9100 \
+    nohup "$ORCHESTRATOR_ROOT/.venv/bin/uvicorn" orchestrator.main:app --host 127.0.0.1 --port 9100 \
         > "$ORCHESTRATOR_LOG" 2>&1 &
     echo $! > "$PIDS_FILE"
 )

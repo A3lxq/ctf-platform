@@ -24,6 +24,8 @@ services:
     # (Mac/Windows) doesn't support true host networking the same way.
     network_mode: host
     environment:
+      # Host networking would otherwise expose the API on every interface.
+      ORCHESTRATOR_BIND_ADDRESS: 127.0.0.1
       # MUST be this host's real reachable address, not left at its
       # 127.0.0.1 default -- otherwise every player's browser tries to
       # reach box instances at THEIR OWN localhost, silently breaking
