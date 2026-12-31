@@ -106,7 +106,9 @@ def register_team(req: schemas.TeamRegisterRequest, request: Request, db: Sessio
     db.commit()
     db.refresh(team)
 
+    request.session.clear()
     request.session["team_id"] = team.id
+    request.session["team_sv"] = team.session_version
     return team
 
 
@@ -121,7 +123,15 @@ def login_team(req: schemas.TeamLoginRequest, request: Request, db: Session = De
     _clear_login_attempts(f"team:{client_ip}:{req.name}")
     if team.disabled:
         raise HTTPException(status_code=403, detail="this team has been disabled")
+    # Clear first: this only ever set team_id, never touching/popping a
+    # pre-existing admin_id from the same session -- logging in as a
+    # team on a session that was already an admin session (or vice versa
+    # below) left one cookie valid as BOTH roles simultaneously (confirmed
+    # live), since current_team/current_admin each only check their own
+    # key. logout() already clears everything; login should too.
+    request.session.clear()
     request.session["team_id"] = team.id
+    request.session["team_sv"] = team.session_version
     return team
 
 
@@ -134,12 +144,36 @@ def login_admin(req: schemas.AdminLoginRequest, request: Request, db: Session = 
         _record_login_failure(f"admin:{client_ip}:{req.username}")
         raise HTTPException(status_code=401, detail="invalid username or password")
     _clear_login_attempts(f"admin:{client_ip}:{req.username}")
+    # See login_team's comment -- same role-mixing fix.
+    request.session.clear()
     request.session["admin_id"] = admin.id
+    request.session["admin_sv"] = admin.session_version
     return {"username": admin.username}
 
 
 @router.post("/logout")
-def logout(request: Request) -> dict:
+def logout(request: Request, db: Session = Depends(security.get_db)) -> dict:
+    # Bump whichever identity this session belongs to before clearing the
+    # cookie -- clearing alone only forgets the cookie THIS browser holds;
+    # it does nothing to any other copy of the same signed cookie (a
+    # second device, or one captured in transit), which stayed valid for
+    # its full max_age regardless of logout (confirmed live). Incrementing
+    # session_version invalidates every other outstanding session for this
+    # identity too -- the same "log out everywhere" a version bump always
+    # implies, and no worse than what disabling+re-enabling a team already
+    # does by accident today.
+    team_id = request.session.get("team_id")
+    admin_id = request.session.get("admin_id")
+    if team_id is not None:
+        team = db.get(models.Team, team_id)
+        if team is not None:
+            team.session_version += 1
+            db.commit()
+    elif admin_id is not None:
+        admin = db.get(models.Admin, admin_id)
+        if admin is not None:
+            admin.session_version += 1
+            db.commit()
     request.session.clear()
     return {"ok": True}
 
@@ -150,10 +184,21 @@ def me(request: Request, db: Session = Depends(security.get_db)) -> dict:
     admin_id = request.session.get("admin_id")
     if team_id is not None:
         team = db.get(models.Team, team_id)
-        if team is not None:
+        # Same disabled + session_version checks security.current_team
+        # applies everywhere else -- without them, a disabled team, or a
+        # cookie from before a logout/password reset, kept looking
+        # logged-in here (confirmed live for disabled) even though every
+        # real endpoint already correctly 401s it, leaving a frontend
+        # that trusts /me to gate its UI shell with no way to show
+        # "your team was disabled" or "your session expired."
+        if (
+            team is not None
+            and not team.disabled
+            and request.session.get("team_sv") == team.session_version
+        ):
             return {"role": "team", "id": team.id, "name": team.name}
     if admin_id is not None:
         admin = db.get(models.Admin, admin_id)
-        if admin is not None:
+        if admin is not None and request.session.get("admin_sv") == admin.session_version:
             return {"role": "admin", "id": admin.id, "username": admin.username}
     raise HTTPException(status_code=401, detail="not logged in")

@@ -76,6 +76,13 @@ def current_team(request: Request, db: Session = Depends(get_db)) -> models.Team
     team = db.get(models.Team, team_id)
     if team is None or team.disabled:
         raise HTTPException(status_code=401, detail="team not found or disabled")
+    # Rejects a cookie from before the team's last logout or password
+    # reset (see login_team/logout/reset_password) -- the signed cookie
+    # itself has no server-side revocation otherwise, so without this a
+    # captured or stale cookie stayed valid for its full 14-day max_age
+    # regardless of logout (confirmed live).
+    if request.session.get("team_sv") != team.session_version:
+        raise HTTPException(status_code=401, detail="session expired, please log in again")
     return team
 
 
@@ -86,4 +93,6 @@ def current_admin(request: Request, db: Session = Depends(get_db)) -> models.Adm
     admin = db.get(models.Admin, admin_id)
     if admin is None:
         raise HTTPException(status_code=401, detail="admin not found")
+    if request.session.get("admin_sv") != admin.session_version:
+        raise HTTPException(status_code=401, detail="session expired, please log in again")
     return admin
