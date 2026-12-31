@@ -29,6 +29,12 @@ def get_public_box_display(box_id: str, db: Session = Depends(security.get_db)):
         display_name=data["display_name"],
         description=data["description"],
         banner_url=settings_service.banner_url(data["banner_path"]),
+        # Omitting this let BoxDisplayResponse's schema default (False)
+        # silently stand in for the real value -- this public, unauthed
+        # read-model reported every box as not hidden regardless of the
+        # actual admin setting. Confirmed live: PUT .../display
+        # {"hidden": true} then GETting this endpoint still showed false.
+        hidden=data["hidden"],
     )
 
 
