@@ -5,6 +5,7 @@
 function challengesApp(gameId) {
   return {
     gameId: gameId,
+    gameName: null,
     challenges: [],
     instances: {},
     boxDisplay: {},
@@ -40,7 +41,20 @@ function challengesApp(gameId) {
       try { this.viewMode = localStorage.getItem('challengesViewMode') || 'list'; } catch (e) {}
       setInterval(() => { this.now = Date.now(); }, 1000);
       this.refresh();
+      this.loadGameName();
       setInterval(() => { if (!document.hidden) this.refresh(); }, 10000);
+    },
+    // Separate from refresh()/challenges: list_challenges only ever
+    // returns Challenge rows (see api/player.py), which carry game_id
+    // but not the game's own name -- /api/player/games (the same
+    // endpoint the games list page already uses) is the only
+    // player-facing source for that. One-shot fetch, not on the 10s
+    // poll -- a game's name doesn't change mid-session.
+    loadGameName() {
+      fetch('/api/player/games').then(r => r.ok ? r.json() : []).then(games => {
+        const g = games.find(g => g.id === this.gameId);
+        if (g) this.gameName = g.name;
+      }).catch(() => {});
     },
     setViewMode(mode) {
       this.viewMode = mode;
@@ -237,7 +251,7 @@ function challengesApp(gameId) {
 </script>
 <div x-data="challengesApp({{ game_id }})">
   <p><a href="/games">&larr; All games</a></p>
-  <h1>Challenges</h1>
+  <h1 x-text="gameName ? gameName + ' -- Challenges' : 'Challenges'"></h1>
   <template x-if="loading">
     <div class="tier-grid">
       <div class="skeleton skeleton-tier"></div>
