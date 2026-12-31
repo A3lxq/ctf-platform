@@ -160,6 +160,22 @@ def test_per_team_quota_enforced_through_the_platform():
         "this test's fill list must match the orchestrator's configured cap -- "
         "if ORCHESTRATOR_MAX_INSTANCES_PER_TEAM was overridden, override fill_boxes too"
     )
+    blocked_box = "master-two-offices"
+
+    # start_instance now requires box_id to belong to a RUNNING game's
+    # challenge list (see services/games.py:is_box_in_running_game) --
+    # every box this test starts, including the one expected to 429 on
+    # the quota rather than 404 on that check, needs a real challenge.
+    admin = _admin_session()
+    game = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-b-quota-{_RUN_ID}"})
+    game.raise_for_status()
+    game_id = game.json()["id"]
+    for box_id in [*fill_boxes, blocked_box]:
+        admin.post(
+            f"{BASE_URL}/api/admin/games/{game_id}/challenges",
+            json={"box_id": box_id, "flag_number": 1, "title": "x", "points": 10},
+        ).raise_for_status()
+    assert admin.post(f"{BASE_URL}/api/admin/games/{game_id}/start").status_code == 200
 
     session, _team = _register(_team_name("quota"), "quotapassword1")
     try:
@@ -167,8 +183,9 @@ def test_per_team_quota_enforced_through_the_platform():
             r = session.post(f"{BASE_URL}/api/player/instances", json={"box_id": box_id})
             assert r.status_code == 200, r.text
 
-        blocked = session.post(f"{BASE_URL}/api/player/instances", json={"box_id": "master-two-offices"})
+        blocked = session.post(f"{BASE_URL}/api/player/instances", json={"box_id": blocked_box})
         assert blocked.status_code == 429, blocked.text
     finally:
+        admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")
         for box_id in fill_boxes:
             session.delete(f"{BASE_URL}/api/player/instances/{box_id}")

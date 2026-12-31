@@ -134,6 +134,8 @@ def start_instance(
         raise HTTPException(status_code=404, detail="unknown box_id")
     if settings_service.is_box_hidden(db, req.box_id):
         raise HTTPException(status_code=404, detail="unknown box_id")
+    if not games_service.is_box_in_running_game(db, req.box_id):
+        raise HTTPException(status_code=404, detail="unknown box_id")
     try:
         return instances_service.start_instance(db, team, req.box_id)
     except instances_service.InstanceServiceError as e:

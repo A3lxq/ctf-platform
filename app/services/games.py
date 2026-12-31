@@ -15,6 +15,26 @@ def get_running_games(db: Session) -> list[models.Game]:
     return list(db.execute(select(models.Game).where(models.Game.status == models.GameStatus.RUNNING)).scalars())
 
 
+def is_box_in_running_game(db: Session, box_id: str) -> bool:
+    """A box_id isn't scoped to any one game at the orchestrator level
+    (see boxes_catalog.is_known_box_id) -- without this check a player
+    could start an instance for ANY known box regardless of whether its
+    owning game is DRAFT/ENDED, pre-solving a not-yet-launched game's
+    boxes for free and burning host resources on games never meant to
+    go live. submit_flag's own game.status == RUNNING check (see
+    api/player.py:submit) still blocks early score credit, but doesn't
+    stop the instance from ever being provisioned in the first place."""
+    return (
+        db.execute(
+            select(models.Challenge.id)
+            .join(models.Game)
+            .where(models.Challenge.box_id == box_id, models.Game.status == models.GameStatus.RUNNING)
+            .limit(1)
+        ).scalar_one_or_none()
+        is not None
+    )
+
+
 def get_flag_prefix_for_box(db: Session, box_id: str) -> str:
     """Every box_id in practice belongs to exactly one game (enforced
     by convention, not a DB constraint -- see Challenge.box_id's own

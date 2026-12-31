@@ -226,6 +226,15 @@ def test_multiple_running_games_stay_isolated_per_team():
 
 def test_admin_instances_dashboard_and_force_stop():
     admin = _admin_session()
+    game = admin.post(f"{BASE_URL}/api/admin/games", json={"name": f"test-c-monitored-{_RUN_ID}"})
+    game.raise_for_status()
+    game_id = game.json()["id"]
+    admin.post(
+        f"{BASE_URL}/api/admin/games/{game_id}/challenges",
+        json={"box_id": "beginner-reading-room", "flag_number": 1, "title": "x", "points": 10},
+    ).raise_for_status()
+    assert admin.post(f"{BASE_URL}/api/admin/games/{game_id}/start").status_code == 200
+
     session, team = _register(_team_name("monitored"), "monitoredpassword1")
     try:
         inst_resp = session.post(f"{BASE_URL}/api/player/instances", json={"box_id": "beginner-reading-room"})
@@ -247,6 +256,7 @@ def test_admin_instances_dashboard_and_force_stop():
         assert _container_gone("beginner-reading-room", team["id"], "reading-room")
     finally:
         session.delete(f"{BASE_URL}/api/player/instances/beginner-reading-room")
+        admin.post(f"{BASE_URL}/api/admin/games/{game_id}/end")
 
 
 def test_game_end_tears_down_instances_for_its_boxes():
