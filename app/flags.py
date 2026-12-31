@@ -12,5 +12,15 @@ import hmac
 
 
 def expected_flag(prefix: str, box_id: str, team_secret: str, flag_number: int) -> str:
+    # Every Coreburn box's flag 2 is binary-patched into its compiled
+    # challenge binary at a fixed-size placeholder ("HLC{XXXXXXXXXX}",
+    # exactly 15 bytes) -- a raw byte-for-byte replace in the deployed
+    # ELF, which corrupts the binary if the replacement isn't the same
+    # length. Each box's own entrypoint.sh hardcodes "HLC" for that one
+    # flag regardless of the game's configurable flag_prefix; mirror
+    # that override here so a real submission for it still validates
+    # under a non-default prefix instead of being rejected as wrong.
+    if box_id.startswith("coreburn-") and flag_number == 2:
+        prefix = "HLC"
     digest = hmac.new(team_secret.encode(), f"{box_id}:{flag_number}".encode(), hashlib.sha256).hexdigest()
     return f"{prefix}{{{digest[:10]}}}"
