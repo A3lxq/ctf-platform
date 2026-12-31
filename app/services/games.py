@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from .. import models
+from .. import models, schemas
 from . import instances as instances_service
 
 
@@ -55,6 +55,12 @@ def create_game(
     description: str | None = None,
     flag_prefix: str | None = None,
 ) -> models.Game:
+    # Same check Team registration already does for team names (see
+    # api/auth.py) -- without it, admin "Create Game" could (and did,
+    # confirmed live) create two different games with the identical
+    # name, genuinely confusing to tell apart in any list view.
+    if db.execute(select(models.Game).where(models.Game.name == name)).scalar_one_or_none() is not None:
+        raise GameServiceError(f"a game named {name!r} already exists")
     game = models.Game(name=name, start_at=start_at, end_at=end_at, description=description)
     if flag_prefix is not None:
         game.flag_prefix = flag_prefix
@@ -64,15 +70,26 @@ def create_game(
     return game
 
 
-def update_game(
-    db: Session, game: models.Game, name: str | None, description: str | None, flag_prefix: str | None = None
-) -> models.Game:
-    if name is not None:
-        game.name = name
-    if description is not None:
-        game.description = description
-    if flag_prefix is not None:
-        game.flag_prefix = flag_prefix
+def update_game(db: Session, game: models.Game, req: schemas.GameUpdateRequest) -> models.Game:
+    # `fields_set` (which fields the client's JSON body actually included,
+    # not just which ended up non-None) is what lets `"description": null`
+    # genuinely clear a field -- checking `is not None` on the plain value
+    # can never do that, since it can't tell "sent null" apart from "field
+    # omitted entirely." Confirmed live: PUT {"description": null} left the
+    # previous description untouched under the old `is not None` check.
+    fields_set = req.model_fields_set
+    if "name" in fields_set and req.name is not None:
+        if req.name != game.name:
+            clash = db.execute(
+                select(models.Game).where(models.Game.name == req.name, models.Game.id != game.id)
+            ).scalar_one_or_none()
+            if clash is not None:
+                raise GameServiceError(f"a game named {req.name!r} already exists")
+        game.name = req.name
+    if "description" in fields_set:
+        game.description = req.description
+    if "flag_prefix" in fields_set and req.flag_prefix is not None:
+        game.flag_prefix = req.flag_prefix
     db.commit()
     db.refresh(game)
     return game

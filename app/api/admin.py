@@ -103,9 +103,12 @@ def create_game(
     admin: models.Admin = Depends(security.current_admin),
     db: Session = Depends(security.get_db),
 ):
-    return _game_response(
-        games_service.create_game(db, req.name, req.start_at, req.end_at, req.description, req.flag_prefix)
-    )
+    try:
+        return _game_response(
+            games_service.create_game(db, req.name, req.start_at, req.end_at, req.description, req.flag_prefix)
+        )
+    except games_service.GameServiceError as e:
+        raise HTTPException(status_code=409, detail=str(e))
 
 
 @router.get("/games", response_model=list[schemas.GameResponse])
@@ -123,7 +126,10 @@ def update_game(
     game = db.get(models.Game, game_id)
     if game is None:
         raise HTTPException(status_code=404, detail="game not found")
-    return _game_response(games_service.update_game(db, game, req.name, req.description, req.flag_prefix))
+    try:
+        return _game_response(games_service.update_game(db, game, req))
+    except games_service.GameServiceError as e:
+        raise HTTPException(status_code=409, detail=str(e))
 
 
 @router.delete("/games/{game_id}", status_code=204)
@@ -444,7 +450,7 @@ def update_settings(
     admin: models.Admin = Depends(security.current_admin),
     db: Session = Depends(security.get_db),
 ):
-    return _event_settings_response(settings_service.update_event_settings(db, req.name, req.description))
+    return _event_settings_response(settings_service.update_event_settings(db, req))
 
 
 @router.post("/settings/banner", response_model=schemas.EventSettingsResponse)
@@ -485,9 +491,7 @@ def update_box_display(
     admin: models.Admin = Depends(security.current_admin),
     db: Session = Depends(security.get_db),
 ):
-    return _box_display_response(
-        settings_service.update_box_display(db, box_id, req.display_name, req.description, req.hidden)
-    )
+    return _box_display_response(settings_service.update_box_display(db, box_id, req))
 
 
 @router.post("/boxes/{box_id}/banner", response_model=schemas.BoxDisplayResponse)

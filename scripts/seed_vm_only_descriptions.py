@@ -19,7 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import models  # noqa: E402
+from app import models, schemas  # noqa: E402
 from app.services import settings as settings_service  # noqa: E402
 
 VM_ONLY_DESCRIPTIONS = {
@@ -39,7 +39,7 @@ def main():
     db = models.get_session()
     try:
         for box_id, description in VM_ONLY_DESCRIPTIONS.items():
-            settings_service.update_box_display(db, box_id, display_name=None, description=description)
+            settings_service.update_box_display(db, box_id, schemas.BoxDisplayUpdateRequest(description=description))
             print(f"Set description for {box_id!r}.")
     finally:
         db.close()

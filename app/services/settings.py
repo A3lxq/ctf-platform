@@ -10,7 +10,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from .. import boxes_catalog, config, models
+from .. import boxes_catalog, config, models, schemas
 
 _ALLOWED_IMAGE_TYPES = {
     "image/png": ".png",
@@ -49,12 +49,18 @@ def get_event_settings(db: Session) -> models.EventSettings:
     return row
 
 
-def update_event_settings(db: Session, name: str | None, description: str | None) -> models.EventSettings:
+def update_event_settings(db: Session, req: schemas.EventSettingsUpdateRequest) -> models.EventSettings:
     row = get_event_settings(db)
-    if name is not None:
-        row.name = name
-    if description is not None:
-        row.description = description
+    # fields_set (which keys the client's JSON actually included) rather
+    # than `is not None` on the value -- the latter can't tell an explicit
+    # `"description": null` apart from omitting the field entirely, so a
+    # once-set description could never be cleared back out. Confirmed
+    # live: PUT {"description": null} left the old value in place.
+    fields_set = req.model_fields_set
+    if "name" in fields_set and req.name is not None:
+        row.name = req.name
+    if "description" in fields_set:
+        row.description = req.description
     db.commit()
     db.refresh(row)
     return row
@@ -148,19 +154,20 @@ def is_box_hidden(db: Session, box_id: str) -> bool:
     return row.hidden if row else False
 
 
-def update_box_display(
-    db: Session, box_id: str, display_name: str | None, description: str | None, hidden: bool | None = None
-) -> dict:
+def update_box_display(db: Session, box_id: str, req: schemas.BoxDisplayUpdateRequest) -> dict:
     row = db.get(models.BoxDisplay, box_id)
     if row is None:
         row = models.BoxDisplay(box_id=box_id)
         db.add(row)
-    if display_name is not None:
-        row.display_name = display_name
-    if description is not None:
-        row.description = description
-    if hidden is not None:
-        row.hidden = hidden
+    # See update_event_settings's comment: fields_set, not `is not None`,
+    # so an explicit `"description": null` can actually clear it.
+    fields_set = req.model_fields_set
+    if "display_name" in fields_set and req.display_name is not None:
+        row.display_name = req.display_name
+    if "description" in fields_set:
+        row.description = req.description
+    if "hidden" in fields_set and req.hidden is not None:
+        row.hidden = req.hidden
     db.commit()
     return get_box_display(db, box_id)
 
