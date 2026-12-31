@@ -341,43 +341,51 @@ function challengesApp(gameId) {
             <template x-if="instances[selectedGroup.box_id]">
               <div class="instance-info">
                 <div class="instance-row">
+                  <!-- Alpine's x-if only ever clones template.content's
+                       FIRST element child -- a <template x-if> wrapping
+                       more than one sibling (as this used to, with the
+                       status badge and the running-only address block as
+                       two children of one outer x-if) silently drops
+                       every sibling after the first, no matter what its
+                       own condition says. Each state below is now its
+                       own top-level template with exactly one root, the
+                       same pattern games_list.html already uses
+                       correctly for this same data. -->
                   <template x-if="instances[selectedGroup.box_id]">
                     <span class="status-badge" :class="'status-' + statusDisplay(instances[selectedGroup.box_id])" x-text="statusDisplay(instances[selectedGroup.box_id])"></span>
-                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'running'">
-                      <span class="instance-addresses">
-                        <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
-                          <span class="instance-address">
-                            <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + (p.label || p.protocol) + ')'"></code>
-                            <button type="button" class="copy-btn" aria-label="Copy address" @click="copyText(instances[selectedGroup.box_id].entry_host + ':' + p.host_port)">
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                            </button>
-                          </span>
-                        </template>
-                      </span>
-                    </template>
                   </template>
-                  <template x-if="instances[selectedGroup.box_id]">
-                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'running'">
-                      <div class="instance-row">
-                        <span class="countdown" :class="{ 'countdown-low': countdownLow(instances[selectedGroup.box_id].expires_at) }" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
-                        <button @click="renew(selectedGroup.box_id)" :disabled="!!renewing[selectedGroup.box_id]" x-text="renewing[selectedGroup.box_id] ? 'Renewing…' : '+30m'"></button>
-                        <button @click="stop(selectedGroup.box_id)" :disabled="!!stopping[selectedGroup.box_id]" x-text="stopping[selectedGroup.box_id] ? 'Stopping…' : 'Stop'"></button>
-                      </div>
-                    </template>
-                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'pending'">
-                      <div class="instance-row"><span class="feedback">Provisioning — instance is starting up…</span></div>
-                    </template>
-                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'error'">
-                      <div class="instance-row">
-                        <span class="feedback incorrect">Start failed — retry below.</span>
-                        <button @click="start(selectedGroup.box_id)" :disabled="!!starting[selectedGroup.box_id]" x-text="starting[selectedGroup.box_id] ? 'Starting…' : 'Retry start'"></button>
-                      </div>
-                    </template>
-                    <template x-if="statusDisplay(instances[selectedGroup.box_id]) === 'destroyed' || statusDisplay(instances[selectedGroup.box_id]) === 'expired'">
-                      <div class="instance-row"><span class="feedback">Expired — instance reaped. Start a new one below.</span></div>
-                    </template>
+                  <template x-if="instances[selectedGroup.box_id] && statusDisplay(instances[selectedGroup.box_id]) === 'running'">
+                    <span class="instance-addresses">
+                      <template x-for="p in (instances[selectedGroup.box_id].ports && instances[selectedGroup.box_id].ports.length ? instances[selectedGroup.box_id].ports : [{host_port: instances[selectedGroup.box_id].entry_port, protocol: 'tcp', container_port: '?'}])" :key="p.host_port">
+                        <span class="instance-address">
+                          <code x-text="instances[selectedGroup.box_id].entry_host + ':' + p.host_port + ' (' + (p.label || p.protocol) + ')'"></code>
+                          <button type="button" class="copy-btn" aria-label="Copy address" @click="copyText(instances[selectedGroup.box_id].entry_host + ':' + p.host_port)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                          </button>
+                        </span>
+                      </template>
+                    </span>
                   </template>
                 </div>
+                <template x-if="instances[selectedGroup.box_id] && statusDisplay(instances[selectedGroup.box_id]) === 'running'">
+                  <div class="instance-row">
+                    <span class="countdown" :class="{ 'countdown-low': countdownLow(instances[selectedGroup.box_id].expires_at) }" x-text="countdown(instances[selectedGroup.box_id].expires_at)"></span>
+                    <button @click="renew(selectedGroup.box_id)" :disabled="!!renewing[selectedGroup.box_id]" x-text="renewing[selectedGroup.box_id] ? 'Renewing…' : '+30m'"></button>
+                    <button @click="stop(selectedGroup.box_id)" :disabled="!!stopping[selectedGroup.box_id]" x-text="stopping[selectedGroup.box_id] ? 'Stopping…' : 'Stop'"></button>
+                  </div>
+                </template>
+                <template x-if="instances[selectedGroup.box_id] && statusDisplay(instances[selectedGroup.box_id]) === 'pending'">
+                  <div class="instance-row"><span class="feedback">Provisioning — instance is starting up…</span></div>
+                </template>
+                <template x-if="instances[selectedGroup.box_id] && statusDisplay(instances[selectedGroup.box_id]) === 'error'">
+                  <div class="instance-row">
+                    <span class="feedback incorrect">Start failed — retry below.</span>
+                    <button @click="start(selectedGroup.box_id)" :disabled="!!starting[selectedGroup.box_id]" x-text="starting[selectedGroup.box_id] ? 'Starting…' : 'Retry start'"></button>
+                  </div>
+                </template>
+                <template x-if="instances[selectedGroup.box_id] && (statusDisplay(instances[selectedGroup.box_id]) === 'destroyed' || statusDisplay(instances[selectedGroup.box_id]) === 'expired')">
+                  <div class="instance-row"><span class="feedback">Expired — instance reaped. Start a new one below.</span></div>
+                </template>
               </div>
             </template>
             <template x-if="!instances[selectedGroup.box_id]">
