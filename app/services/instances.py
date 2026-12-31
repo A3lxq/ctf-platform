@@ -96,6 +96,20 @@ def apply_remote(row: models.TeamInstance, remote: dict) -> None:
                 row.expires_at = models.utcnow()
     elif getattr(row, "expires_at", None) is None:
         row.expires_at = models.utcnow()
+    # The orchestrator can report RUNNING a beat before its own port
+    # mapping is readable back out (confirmed: reproduces on a fresh
+    # create_instance call, not just a stale resync) -- start_instance's
+    # reuse path already treats a RUNNING-without-entry-data row as
+    # unusable (see its own missing_entry check), but that row is built
+    # by calling this function first. Downgrading it to PENDING here,
+    # at the one place both the fresh-create and reuse paths funnel
+    # through, means a brand-new instance never gets handed to a player
+    # (or reconciled into the DB) claiming to be reachable when it
+    # isn't -- the frontend's existing "Provisioning..." state covers
+    # it correctly until a later sync (periodic refresh or the
+    # reconciliation sweep) sees real entry_host/entry_port.
+    if row.status == models.TeamInstanceStatus.RUNNING and (not row.entry_host or row.entry_port is None):
+        row.status = models.TeamInstanceStatus.PENDING
     row.last_synced_at = models.utcnow()
 
 
@@ -149,14 +163,14 @@ def start_instance(db: Session, team: models.Team, box_id: str) -> models.TeamIn
         if remote is not None:
             apply_remote(existing, remote)
             # A cached row that is (was locally, or now remotely)
-            # ERROR/PENDING/DESTROYED, or RUNNING without connection
-            # data, is unusable: retire it (existing DESTROYED
-            # convention) and fall through to provision a fresh one
-            # rather than returning a dead/pending row to the player.
-            missing_entry = existing.status == models.TeamInstanceStatus.RUNNING and (
-                not existing.entry_host or existing.entry_port is None
-            )
-            if pre_status in _BAD_STATUSES or existing.status in _BAD_STATUSES or missing_entry:
+            # ERROR/PENDING/DESTROYED is unusable: retire it (existing
+            # DESTROYED convention) and fall through to provision a
+            # fresh one rather than returning a dead/pending row to the
+            # player. apply_remote() itself now downgrades a
+            # RUNNING-without-entry_host/entry_port row to PENDING, so
+            # that case is already covered by the PENDING check here --
+            # it never reaches this line still claiming RUNNING.
+            if pre_status in _BAD_STATUSES or existing.status in _BAD_STATUSES:
                 existing.status = models.TeamInstanceStatus.DESTROYED
                 db.commit()
             else:
