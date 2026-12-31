@@ -81,6 +81,13 @@ class Team(Base):
     # creation except the internal call to the orchestrator.
     team_secret: Mapped[str] = mapped_column(String(64))
     disabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Bumped on logout and on an admin password reset -- the session
+    # cookie carries the version it was issued under (see api/auth.py),
+    # and current_team rejects a mismatch. Without this, Starlette's
+    # stateless signed cookie had no server-side revocation at all: a
+    # captured cookie (or one from before a password reset) stayed valid
+    # for its full 14-day max_age regardless of logout (confirmed live).
+    session_version: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
     solves: Mapped[list["Solve"]] = relationship(back_populates="team")
@@ -101,6 +108,8 @@ class Admin(Base):
     username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(256))
     password_salt: Mapped[str] = mapped_column(String(64))
+    # See Team.session_version's comment -- same logout-revocation fix.
+    session_version: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
 
@@ -108,7 +117,11 @@ class Game(Base):
     __tablename__ = "games"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(128))
+    # unique=True same as Team.name above -- unlike Team, this had no
+    # uniqueness at all before, so admin "Create Game" could (and did,
+    # confirmed live) create two different games with the identical
+    # name, with no way for an admin to tell them apart in any list view.
+    name: Mapped[str] = mapped_column(String(128), unique=True)
     status: Mapped[GameStatus] = mapped_column(Enum(GameStatus), default=GameStatus.DRAFT)
     start_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     end_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
