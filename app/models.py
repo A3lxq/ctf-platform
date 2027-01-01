@@ -12,6 +12,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    event,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 from sqlalchemy.types import TypeDecorator
@@ -277,6 +278,22 @@ class BoxDisplay(Base):
 
 
 _engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False} if config.DATABASE_URL.startswith("sqlite") else {})
+
+if config.DATABASE_URL.startswith("sqlite"):
+    # Default rollback-journal mode takes a whole-file lock for the
+    # duration of every write, so many teams submitting concurrently
+    # (a real 12-team live event, confirmed under simulation) can hit
+    # "database is locked" the instant two commits overlap -- WAL lets
+    # readers and the single writer proceed without blocking each
+    # other, and a generous busy_timeout makes writer-vs-writer
+    # contention retry instead of failing outright.
+    @event.listens_for(_engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=30000")
+        cursor.close()
+
 SessionLocal = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False)
 
 
