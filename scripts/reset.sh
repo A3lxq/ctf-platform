@@ -5,10 +5,13 @@
 # Not for the Docker Compose path -- use `docker compose down -v`
 # followed by ./scripts/start-compose.sh there instead.
 #
-# Optionally also does a full Docker-side wipe (every box container,
+# Also does a full Docker-side wipe by default: every box container,
 # every orchestrator-created box network, every ctf-boxes/* image, and
-# the build cache) -- asked about interactively unless --wipe-docker
-# or --no-wipe-docker is passed, for a clean fresh install.
+# the build cache, then rebuilds every box from scratch (via
+# quickstart.sh -> build_boxes.sh) on restart -- a reset already
+# invalidates every team's instance via the DB wipe above, so leaving
+# stale box images/containers behind defeats the point of a clean
+# reset; pass --no-wipe-docker for a faster DB-only reset instead.
 #
 # --rebuild-boxes is a narrower, targeted alternative to --wipe-docker:
 # after pulling a fix that landed in a box's own repo (a submodule
@@ -27,7 +30,7 @@ ORCHESTRATOR_ROOT="$(dirname "$PLATFORM_ROOT")/ctf-orchestrator"
 WIPE_SECRETS=0
 RESTART=1
 ASSUME_YES=0
-WIPE_DOCKER=""   # "" = ask interactively, 1 = yes, 0 = no
+WIPE_DOCKER=1   # default: full wipe + full rebuild; --no-wipe-docker for DB-only
 REBUILD_BOXES=()
 for arg in "$@"; do
     case "$arg" in
@@ -51,8 +54,10 @@ echo "  - $ORCHESTRATOR_ROOT/orchestrator.db    (all instance records)"
 if [[ "$WIPE_SECRETS" -eq 1 ]]; then
     echo "  - $PLATFORM_ROOT/.quickstart-secrets    (admin password, public address, both secrets -- all regenerated fresh)"
 fi
-echo "Box images and any already-running box containers are left untouched,"
-echo "unless you opt into the Docker wipe below."
+if [[ "$WIPE_DOCKER" -eq 1 ]]; then
+    echo "  - every team's box container/network, every ctf-boxes/* image, and the Docker build cache"
+    echo "    (every box then gets rebuilt from scratch on restart -- pass --no-wipe-docker to skip this and keep existing images/containers)"
+fi
 echo
 
 if [[ "$ASSUME_YES" -ne 1 ]]; then
@@ -61,21 +66,6 @@ if [[ "$ASSUME_YES" -ne 1 ]]; then
         echo "Aborted -- nothing was deleted."
         exit 1
     fi
-fi
-
-if [[ -z "$WIPE_DOCKER" ]]; then
-    echo
-    echo "Separately: every team's box containers/networks, every built box"
-    echo "image, and the Docker build cache are normally left alone by this"
-    echo "script -- they're only worth clearing for a full fresh wipe/"
-    echo "reinstall (e.g. retiring one event's boxes before a new one),"
-    echo "since it stops and removes EVERY team's running instance, not"
-    echo "just this platform's own state."
-    read -r -p "Also remove all box containers/networks/images and prune the Docker build cache? [y/N]: " wipe_docker_confirm
-    case "$wipe_docker_confirm" in
-        y|Y|yes|YES) WIPE_DOCKER=1 ;;
-        *) WIPE_DOCKER=0 ;;
-    esac
 fi
 
 echo "==> Stopping services"
