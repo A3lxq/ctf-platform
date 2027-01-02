@@ -9,6 +9,16 @@
 # every orchestrator-created box network, every ctf-boxes/* image, and
 # the build cache) -- asked about interactively unless --wipe-docker
 # or --no-wipe-docker is passed, for a clean fresh install.
+#
+# --rebuild-boxes is a narrower, targeted alternative to --wipe-docker:
+# after pulling a fix that landed in a box's own repo (a submodule
+# bump, or a re-sync of a vendored non-submodule copy under
+# ctf-orchestrator/boxes-src/ -- see that dir's own boxes for which is
+# which), the box's already-built image is still the old, unfixed one
+# until it's explicitly removed and rebuilt. This does exactly that for
+# just the box_ids given, leaving every other box's container/image
+# untouched -- unlike --wipe-docker, which tears down every team's
+# running instance across every box.
 set -euo pipefail
 
 PLATFORM_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,6 +28,7 @@ WIPE_SECRETS=0
 RESTART=1
 ASSUME_YES=0
 WIPE_DOCKER=""   # "" = ask interactively, 1 = yes, 0 = no
+REBUILD_BOXES=()
 for arg in "$@"; do
     case "$arg" in
         --wipe-secrets) WIPE_SECRETS=1 ;;
@@ -25,9 +36,10 @@ for arg in "$@"; do
         --yes|-y) ASSUME_YES=1 ;;
         --wipe-docker) WIPE_DOCKER=1 ;;
         --no-wipe-docker) WIPE_DOCKER=0 ;;
+        --rebuild-boxes=*) IFS=',' read -ra _new_boxes <<< "${arg#--rebuild-boxes=}"; REBUILD_BOXES+=("${_new_boxes[@]}") ;;
         *)
             echo "Unknown option: $arg" >&2
-            echo "Usage: $0 [--wipe-secrets] [--no-restart] [--yes] [--wipe-docker|--no-wipe-docker]" >&2
+            echo "Usage: $0 [--wipe-secrets] [--no-restart] [--yes] [--wipe-docker|--no-wipe-docker] [--rebuild-boxes=<box_id>[,<box_id>...]]" >&2
             exit 1
             ;;
     esac
@@ -107,6 +119,34 @@ if [[ "$WIPE_DOCKER" -eq 1 ]]; then
 
     echo "==> Pruning the Docker build cache"
     docker builder prune -af
+fi
+
+if ((${#REBUILD_BOXES[@]} > 0)); then
+    echo "==> Updating submodules for: ${REBUILD_BOXES[*]}"
+    for box_id in "${REBUILD_BOXES[@]}"; do
+        if git -C "$ORCHESTRATOR_ROOT" config -f "$ORCHESTRATOR_ROOT/.gitmodules" --get "submodule.boxes-src/${box_id}.path" >/dev/null 2>&1; then
+            git -C "$ORCHESTRATOR_ROOT" submodule update --remote --checkout -- "boxes-src/${box_id}"
+        else
+            echo "    ${box_id} is not a submodule -- if it's one of the hand-vendored"
+            echo "    boxes under boxes-src/ (no .gitmodules entry, e.g. a Halcyon or"
+            echo "    bonus box adapted for DockerBackend), re-sync it from its own"
+            echo "    source repo first; this script only advances submodule pointers."
+        fi
+    done
+
+    echo "==> Removing stale images for: ${REBUILD_BOXES[*]}"
+    for box_id in "${REBUILD_BOXES[@]}"; do
+        mapfile -t stale_images < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^ctf-boxes/${box_id}(-[a-z0-9-]+)?:latest$" || true)
+        if ((${#stale_images[@]} > 0)); then
+            docker rmi -f "${stale_images[@]}" >/dev/null
+            echo "    removed: ${stale_images[*]}"
+        else
+            echo "    ${box_id}: no existing image found (first build)"
+        fi
+    done
+
+    echo "==> Rebuilding: ${REBUILD_BOXES[*]}"
+    "$ORCHESTRATOR_ROOT/scripts/build_boxes.sh" "${REBUILD_BOXES[@]}"
 fi
 
 if [[ "$RESTART" -eq 1 ]]; then
